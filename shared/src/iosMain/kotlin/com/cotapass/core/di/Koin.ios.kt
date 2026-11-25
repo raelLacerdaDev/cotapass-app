@@ -1,0 +1,33 @@
+package com.cotapass.core.di
+
+import com.cotapass.core.datastore.PreferencesPath
+import com.cotapass.core.datastore.preferencesFileName
+import kotlinx.cinterop.ExperimentalForeignApi
+import okio.Path.Companion.toPath
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSUserDomainMask
+
+object IosBootstrap {
+    fun start() {
+        initKoin()
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun platformModule(): Module = module {
+    single {
+        val directory = checkNotNull(
+            NSFileManager.defaultManager.URLForDirectory(
+                directory = NSApplicationSupportDirectory,
+                inDomain = NSUserDomainMask,
+                appropriateForURL = null,
+                create = true,
+                error = null,
+            )?.path,
+        ) { "Não foi possível acessar o diretório Application Support." }
+        PreferencesPath(directory.toPath() / preferencesFileName)
+    }
+}

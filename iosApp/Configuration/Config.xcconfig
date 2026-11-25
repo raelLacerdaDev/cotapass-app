@@ -1,0 +1,7 @@
+TEAM_ID=
+
+PRODUCT_NAME=Cotapass
+PRODUCT_BUNDLE_IDENTIFIER=com.raellacerda.developer.cotapass.Cotapass$(TEAM_ID)
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0
