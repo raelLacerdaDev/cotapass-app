@@ -1,6 +1,7 @@
 package com.cotapass.core.di
 
 import android.content.Context
+import com.cotapass.core.database.AppDatabaseBuilderProvider
 import com.cotapass.core.datastore.PreferencesPath
 import com.cotapass.core.datastore.preferencesFileName
 import okio.Path.Companion.toPath
@@ -13,6 +14,7 @@ fun initKoinAndroid(context: Context) {
 }
 
 internal actual fun platformModule(): Module = module {
+    single { AppDatabaseBuilderProvider(androidContext()) }
     single {
         val file = androidContext().filesDir.resolve(preferencesFileName)
         PreferencesPath(file.absolutePath.toPath())

@@ -1,5 +1,6 @@
 package com.cotapass.core.di
 
+import com.cotapass.core.database.AppDatabaseBuilderProvider
 import com.cotapass.core.datastore.PreferencesPath
 import com.cotapass.core.datastore.preferencesFileName
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -18,6 +19,7 @@ object IosBootstrap {
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun platformModule(): Module = module {
+    single { AppDatabaseBuilderProvider() }
     single {
         val directory = checkNotNull(
             NSFileManager.defaultManager.URLForDirectory(
