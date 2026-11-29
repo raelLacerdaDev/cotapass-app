@@ -13,11 +13,13 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import com.cotapass.feature.receipts.ui.ReceiptViewModels
 import com.cotapass.feature.settings.domain.DefaultEntryMode
 import com.cotapass.feature.settings.ui.SettingsViewModel
 import com.cotapass.feature.settings.ui.SettingsViewModels
 import com.cotapass.feature.trips.ui.TripEntryMode
 import com.cotapass.feature.trips.ui.TripsViewModels
+import com.raellacerda.developer.cotapass.receipts.ReceiptScannerScreen
 import com.raellacerda.developer.cotapass.settings.CurrencySettingsDialog
 import com.raellacerda.developer.cotapass.settings.SettingsScreen
 import kotlinx.serialization.Serializable
@@ -30,6 +32,9 @@ private data class NewTrip(val defaultLand: Boolean = false) : NavKey
 
 @Serializable
 private data class SelectedTrip(val id: String) : NavKey
+
+@Serializable
+private data class ReceiptScanner(val tripId: String, val currency: String, val today: Long) : NavKey
 
 @Serializable
 private data object Settings : NavKey
@@ -92,7 +97,19 @@ internal fun TripsNavigation(settings: SettingsViewModel) {
                 SelectedTripScreen(
                     id = route.id,
                     model = viewModel { TripsViewModels.list() },
+                    receipts = viewModel { ReceiptViewModels.list(route.id) },
                     onBack = { close(route) },
+                    onAddReceipt = { currency ->
+                        if (backStack.lastOrNull() == route) {
+                            backStack.add(ReceiptScanner(route.id, currency, todayEpochDay()))
+                        }
+                    },
+                )
+            }
+            entry<ReceiptScanner> { route ->
+                ReceiptScannerScreen(
+                    model = viewModel { ReceiptViewModels.scanner(route.tripId, route.currency, route.today) },
+                    onClose = { close(route) },
                 )
             }
             entry<Settings> {

@@ -4,6 +4,8 @@ import com.cotapass.core.database.AppDatabaseBuilderProvider
 import com.cotapass.core.datastore.PreferencesPath
 import com.cotapass.core.datastore.preferencesFileName
 import kotlinx.cinterop.ExperimentalForeignApi
+import com.cotapass.core.platform.ReceiptPhotoDirectory
+import com.cotapass.core.platform.ReceiptPhotoStorage
 import okio.Path.Companion.toPath
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -19,6 +21,10 @@ object IosBootstrap {
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun platformModule(): Module = module {
+    single {
+        val directory = ReceiptPhotoDirectory()
+        ReceiptPhotoStorage(directory::path)
+    }
     single { AppDatabaseBuilderProvider() }
     single {
         val directory = checkNotNull(

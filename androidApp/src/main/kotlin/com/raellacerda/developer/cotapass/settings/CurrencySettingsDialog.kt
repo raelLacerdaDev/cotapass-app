@@ -35,11 +35,10 @@ import com.cotapass.feature.settings.domain.DisplayCurrency
 import com.cotapass.feature.settings.ui.CurrencySettingsEffect
 import com.cotapass.feature.settings.ui.CurrencySettingsEvent
 import com.cotapass.feature.settings.ui.CurrencySettingsViewModel
-import com.raellacerda.developer.cotapass.trips.MILLIS_PER_DAY
 import com.raellacerda.developer.cotapass.trips.PickTripDate
 import com.raellacerda.developer.cotapass.trips.TripNotice
 import com.raellacerda.developer.cotapass.trips.formatTripDate
-import java.util.TimeZone
+import com.raellacerda.developer.cotapass.trips.todayEpochDay
 
 @Composable
 internal fun CurrencySettingsDialog(model: CurrencySettingsViewModel, onClose: () -> Unit) {
@@ -127,9 +126,4 @@ internal fun CurrencySettingsDialog(model: CurrencySettingsViewModel, onClose: (
             },
         )
     }
-}
-
-private fun todayEpochDay(): Long {
-    val now = System.currentTimeMillis()
-    return Math.floorDiv(now + TimeZone.getDefault().getOffset(now), MILLIS_PER_DAY)
 }

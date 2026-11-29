@@ -18,6 +18,15 @@ internal interface ReceiptDao {
     @Delete
     suspend fun delete(receipt: ReceiptEntity): Int
 
+    @Query("SELECT * FROM receipts WHERE tripId = :tripId AND id = :id")
+    suspend fun findByTripAndId(tripId: String, id: String): ReceiptEntity?
+
+    @Query("DELETE FROM receipts WHERE tripId = :tripId AND id = :id")
+    suspend fun deleteByTripAndId(tripId: String, id: String): Int
+
+    @Query("SELECT imagePath FROM receipts WHERE imagePath IS NOT NULL")
+    suspend fun photoPaths(): List<String>
+
     @Query("SELECT * FROM receipts WHERE tripId = :tripId ORDER BY purchasedOnEpochDay DESC, id DESC")
     fun observeByTripId(tripId: String): Flow<List<ReceiptEntity>>
 }

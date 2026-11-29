@@ -1,14 +1,22 @@
 package com.cotapass.feature.trips.data
 
 import com.cotapass.core.database.TripDao
+import com.cotapass.core.platform.ReceiptPhotos
 import com.cotapass.feature.trips.domain.Trip
 import com.cotapass.feature.trips.domain.TripRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
-internal class RoomTripRepository(private val tripDao: TripDao) : TripRepository {
-    override fun observeAll(): Flow<List<Trip>> =
-        tripDao.observeAll().map { entities -> entities.map { it.toDomain() } }
+internal class RoomTripRepository(
+    private val tripDao: TripDao,
+    private val photos: ReceiptPhotos,
+) : TripRepository {
+    override fun observeAll(): Flow<List<Trip>> = flow {
+        photos.collectOrphans()
+        emitAll(tripDao.observeAll().map { entities -> entities.map { it.toDomain() } })
+    }
 
     override suspend fun insert(trip: Trip) {
         trip.validateForWrite()
@@ -20,5 +28,5 @@ internal class RoomTripRepository(private val tripDao: TripDao) : TripRepository
         return tripDao.update(trip.toEntity()) > 0
     }
 
-    override suspend fun delete(id: String): Boolean = tripDao.deleteById(id) > 0
+    override suspend fun delete(id: String): Boolean = photos.mutate { tripDao.deleteById(id) > 0 }
 }

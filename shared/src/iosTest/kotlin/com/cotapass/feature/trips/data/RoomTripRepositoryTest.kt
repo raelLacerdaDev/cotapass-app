@@ -3,6 +3,8 @@ package com.cotapass.feature.trips.data
 import androidx.room.Room
 import com.cotapass.core.database.AppDatabase
 import com.cotapass.core.database.getRoomDatabase
+import com.cotapass.core.platform.ReceiptPhotoStorage
+import com.cotapass.core.platform.ReceiptPhotos
 import com.cotapass.feature.trips.di.tripsModule
 import com.cotapass.feature.trips.domain.TravelMode
 import com.cotapass.feature.trips.domain.Trip
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.FileSystem
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -28,7 +31,10 @@ class RoomTripRepositoryTest {
         val database = getRoomDatabase(Room.inMemoryDatabaseBuilder<AppDatabase>())
         try {
             val koinApp = koinApplication {
-                modules(tripsModule, module { single { database.tripDao() } })
+                modules(tripsModule, module {
+                    single { database.tripDao() }
+                    single { receiptPhotos(database) }
+                })
             }
             try {
                 val repository = koinApp.koin.get<TripRepository>()
@@ -78,7 +84,7 @@ class RoomTripRepositoryTest {
         try {
             withTimeout(15_000) {
                 val tripDao = database.tripDao()
-                val repository = RoomTripRepository(tripDao)
+                val repository = RoomTripRepository(tripDao, receiptPhotos(database))
                 val trip = sampleTrip()
                 val invalidTrips = listOf(
                     trip.copy(id = ""),
@@ -102,6 +108,11 @@ class RoomTripRepositoryTest {
         } finally {
             database.close()
         }
+    }
+
+    private fun receiptPhotos(database: AppDatabase): ReceiptPhotos {
+        val location = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / Uuid.random().toString()
+        return ReceiptPhotos(database.receiptDao(), ReceiptPhotoStorage { location })
     }
 
     private fun sampleTrip(): Trip = Trip(

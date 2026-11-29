@@ -29,14 +29,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cotapass.feature.receipts.ui.TripReceiptsViewModel
 import com.cotapass.feature.trips.ui.TripListItem
 import com.cotapass.feature.trips.ui.TripsListViewModel
+import com.raellacerda.developer.cotapass.receipts.TripReceipts
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 internal const val MILLIS_PER_DAY = 86_400_000L
+
+internal fun todayEpochDay(): Long {
+    val now = System.currentTimeMillis()
+    return Math.floorDiv(now + TimeZone.getDefault().getOffset(now), MILLIS_PER_DAY)
+}
 
 internal fun formatTripDate(day: Long): String {
     val formatter = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.forLanguageTag("pt-BR"))
@@ -150,7 +157,13 @@ private fun TripDetails(trip: TripListItem) {
 }
 
 @Composable
-internal fun SelectedTripScreen(id: String, model: TripsListViewModel, onBack: () -> Unit) {
+internal fun SelectedTripScreen(
+    id: String,
+    model: TripsListViewModel,
+    receipts: TripReceiptsViewModel,
+    onBack: () -> Unit,
+    onAddReceipt: (String) -> Unit,
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val trip = state.trips.firstOrNull { it.id == id }
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -167,15 +180,18 @@ internal fun SelectedTripScreen(id: String, model: TripsListViewModel, onBack: (
                     TextButton(onClick = model::retry) { Text("Tentar novamente") }
                 }
                 trip == null -> TripNotice("Viagem indisponível.")
-                else -> Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = tripCardColor(),
-                    contentColor = tripCardInk,
-                ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TripDetails(trip)
+                else -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = tripCardColor(),
+                        contentColor = tripCardInk,
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TripDetails(trip)
+                        }
                     }
+                    TripReceipts(receipts, Modifier.weight(1f)) { onAddReceipt(trip.currencyCode) }
                 }
             }
         }

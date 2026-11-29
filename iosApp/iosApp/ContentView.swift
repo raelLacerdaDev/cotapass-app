@@ -3,6 +3,7 @@ import SwiftUI
 
 private enum TripsRoute: Hashable {
     case selected(String)
+    case scanReceipt(tripId: String, currency: String)
     case settings
 }
 
@@ -26,6 +27,14 @@ private final class TripsRouter: ObservableObject {
 
     func openTrip(_ id: String) {
         path.append(.selected(id))
+    }
+
+    func scanReceipt(tripId: String, currency: String) {
+        path.append(.scanReceipt(tripId: tripId, currency: currency))
+    }
+
+    func receiptSaved() {
+        if case .scanReceipt? = path.last { path.removeLast() }
     }
 
     func openSettings() {
@@ -95,7 +104,9 @@ struct ContentView: View {
             .navigationDestination(for: TripsRoute.self) { route in
                 switch route {
                 case let .selected(id):
-                    SelectedTripView(id: id)
+                    SelectedTripView(id: id) { router.scanReceipt(tripId: id, currency: $0) }
+                case let .scanReceipt(tripId, currency):
+                    ReceiptScannerView(tripId: tripId, currency: currency, onSaved: router.receiptSaved)
                 case .settings:
                     SettingsView(
                         model: settings.model,

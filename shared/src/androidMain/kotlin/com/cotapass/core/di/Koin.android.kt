@@ -4,6 +4,8 @@ import android.content.Context
 import com.cotapass.core.database.AppDatabaseBuilderProvider
 import com.cotapass.core.datastore.PreferencesPath
 import com.cotapass.core.datastore.preferencesFileName
+import com.cotapass.core.platform.ReceiptPhotoDirectory
+import com.cotapass.core.platform.ReceiptPhotoStorage
 import okio.Path.Companion.toPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -14,6 +16,10 @@ fun initKoinAndroid(context: Context) {
 }
 
 internal actual fun platformModule(): Module = module {
+    single {
+        val directory = ReceiptPhotoDirectory(androidContext())
+        ReceiptPhotoStorage(directory::path)
+    }
     single { AppDatabaseBuilderProvider(androidContext()) }
     single {
         val file = androidContext().filesDir.resolve(preferencesFileName)

@@ -8,7 +8,7 @@ import com.cotapass.feature.trips.ui.TripsListViewModel
 import org.koin.dsl.module
 
 internal val tripsModule = module {
-    single<TripRepository> { RoomTripRepository(get()) }
+    single<TripRepository> { RoomTripRepository(get(), get()) }
     factory { TripsListViewModel(get()) }
     factory { (entryMode: TripEntryMode) -> NewTripViewModel(get(), entryMode) }
 }
