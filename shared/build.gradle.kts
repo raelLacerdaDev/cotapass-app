@@ -31,8 +31,8 @@ kotlin {
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
             implementation(libs.androidx.datastore.preferencesCore)
-            implementation(libs.androidx.lifecycle.viewmodel)
-            implementation(libs.kotlinx.coroutines.core)
+            api(libs.androidx.lifecycle.viewmodel)
+            api(libs.kotlinx.coroutines.core)
             implementation(libs.koin.core)
             implementation(libs.koin.core.viewmodel)
             implementation(libs.okio)
@@ -44,6 +44,7 @@ kotlin {
 
         iosTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }
