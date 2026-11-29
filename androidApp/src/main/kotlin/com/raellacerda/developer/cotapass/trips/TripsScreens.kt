@@ -48,6 +48,8 @@ internal fun formatTripDate(day: Long): String {
 internal fun TripsScreen(
     model: TripsListViewModel,
     onCreate: () -> Unit,
+    onSettings: () -> Unit,
+    canCreate: Boolean,
     onSelect: (String) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -59,8 +61,13 @@ internal fun TripsScreen(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Minhas Viagens", style = MaterialTheme.typography.headlineLarge)
-            Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text("Nova viagem") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Minhas Viagens", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = onSettings) { Text("Ajustes") }
+            }
+            Button(onClick = onCreate, enabled = canCreate, modifier = Modifier.fillMaxWidth()) {
+                Text("Nova viagem")
+            }
             OutlinedTextField(
                 value = state.query,
                 onValueChange = model::search,

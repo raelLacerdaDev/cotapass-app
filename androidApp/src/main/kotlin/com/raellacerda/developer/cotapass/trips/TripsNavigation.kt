@@ -1,8 +1,10 @@
 package com.raellacerda.developer.cotapass.trips
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -11,22 +13,42 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import com.cotapass.feature.settings.domain.DefaultEntryMode
+import com.cotapass.feature.settings.ui.SettingsViewModel
+import com.cotapass.feature.settings.ui.SettingsViewModels
+import com.cotapass.feature.trips.ui.TripEntryMode
 import com.cotapass.feature.trips.ui.TripsViewModels
+import com.raellacerda.developer.cotapass.settings.CurrencySettingsDialog
+import com.raellacerda.developer.cotapass.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
 private data object TripsHome : NavKey
 
 @Serializable
-private data object NewTrip : NavKey
+private data class NewTrip(val defaultLand: Boolean = false) : NavKey
 
 @Serializable
 private data class SelectedTrip(val id: String) : NavKey
 
+@Serializable
+private data object Settings : NavKey
+
+@Serializable
+private data object CurrencySettings : NavKey
+
 @Composable
-internal fun TripsNavigation() {
+internal fun TripsNavigation(settings: SettingsViewModel) {
     val backStack = rememberNavBackStack(TripsHome)
     val dialogStrategy = remember { DialogSceneStrategy<NavKey>() }
+    val settingsState by settings.state.collectAsStateWithLifecycle()
+    val dialogMetadata = DialogSceneStrategy.dialog(
+        DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+    )
+
+    fun close(route: NavKey) {
+        if (backStack.lastOrNull() == route) backStack.removeAt(backStack.lastIndex)
+    }
 
     NavDisplay(
         backStack = backStack,
@@ -40,22 +62,27 @@ internal fun TripsNavigation() {
             entry<TripsHome> {
                 TripsScreen(
                     model = viewModel { TripsViewModels.list() },
-                    onCreate = { if (backStack.lastOrNull() == TripsHome) backStack.add(NewTrip) },
+                    canCreate = !settingsState.isLoading,
+                    onCreate = {
+                        val current = settings.state.value
+                        if (backStack.lastOrNull() == TripsHome && !current.isLoading) {
+                            backStack.add(NewTrip(current.preferences.defaultEntryMode == DefaultEntryMode.LAND))
+                        }
+                    },
+                    onSettings = { if (backStack.lastOrNull() == TripsHome) backStack.add(Settings) },
                     onSelect = { id ->
                         if (backStack.lastOrNull() == TripsHome) backStack.add(SelectedTrip(id))
                     },
                 )
             }
-            entry<NewTrip>(
-                metadata = DialogSceneStrategy.dialog(
-                    DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-                ),
-            ) {
+            entry<NewTrip>(metadata = dialogMetadata) { route ->
                 NewTripDialog(
-                    model = viewModel { TripsViewModels.form() },
-                    onCancel = { if (backStack.lastOrNull() == NewTrip) backStack.removeAt(backStack.lastIndex) },
+                    model = viewModel {
+                        TripsViewModels.form(if (route.defaultLand) TripEntryMode.LAND else TripEntryMode.AIR)
+                    },
+                    onCancel = { close(route) },
                     onSaved = { id ->
-                        if (backStack.lastOrNull() == NewTrip) {
+                        if (backStack.lastOrNull() == route) {
                             backStack[backStack.lastIndex] = SelectedTrip(id)
                         }
                     },
@@ -65,7 +92,20 @@ internal fun TripsNavigation() {
                 SelectedTripScreen(
                     id = route.id,
                     model = viewModel { TripsViewModels.list() },
-                    onBack = { if (backStack.lastOrNull() == route) backStack.removeAt(backStack.lastIndex) },
+                    onBack = { close(route) },
+                )
+            }
+            entry<Settings> {
+                SettingsScreen(
+                    model = settings,
+                    onBack = { close(Settings) },
+                    onExchange = { if (backStack.lastOrNull() == Settings) backStack.add(CurrencySettings) },
+                )
+            }
+            entry<CurrencySettings>(metadata = dialogMetadata) {
+                CurrencySettingsDialog(
+                    model = viewModel { SettingsViewModels.currency() },
+                    onClose = { close(CurrencySettings) },
                 )
             }
         },

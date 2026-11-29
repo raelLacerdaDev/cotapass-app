@@ -26,8 +26,9 @@ class TripsViewModelsTest {
     fun formPreservesDraftOnValidationAndSavesOnlyOnce() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val repository = MemoryTrips()
-        val form = NewTripViewModel(repository)
+        val form = NewTripViewModel(repository, initialEntryMode = TripEntryMode.LAND)
         try {
+            assertEquals(TripEntryMode.LAND, form.state.value.entryMode)
             form.onEvent(NewTripEvent.Save)
             assertNotNull(form.state.value.error)
             form.onEvent(NewTripEvent.TitleChanged("  Férias  "))
@@ -41,7 +42,7 @@ class TripsViewModelsTest {
             assertTrue(repository.trips.value.isEmpty())
 
             form.onEvent(NewTripEvent.EndDateChanged(null))
-            form.onEvent(NewTripEvent.EntryModeChanged(TripEntryMode.LAND))
+            form.onEvent(NewTripEvent.EntryModeChanged(TripEntryMode.AIR))
             form.onEvent(NewTripEvent.CurrencyChanged(TripCurrency.EUR))
             form.onEvent(NewTripEvent.Save)
             form.onEvent(NewTripEvent.Save)
@@ -51,7 +52,7 @@ class TripsViewModelsTest {
             val saved = repository.trips.value.single()
             assertEquals(NewTripEffect.Saved(saved.id), form.effects.first())
             assertEquals("Férias", saved.title)
-            assertEquals(TravelMode.LAND, saved.travelMode)
+            assertEquals(TravelMode.AIR, saved.travelMode)
             assertEquals("EUR", saved.baseCurrencyCode)
         } finally {
             form.viewModelScope.cancel()

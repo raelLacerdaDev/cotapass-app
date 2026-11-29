@@ -24,6 +24,7 @@ struct NightSky {
 
     var accent: Color { dark ? Self.blue : Self.navy }
     var onAccent: Color { dark ? Self.navy : .white }
+    var fieldPrompt: Color { accent.opacity(0.78) }
 
     static func heading(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         .custom("Fraunces-9ptBlack", size: size, relativeTo: style)

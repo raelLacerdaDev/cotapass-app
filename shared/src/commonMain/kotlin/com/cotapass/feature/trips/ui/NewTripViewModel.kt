@@ -45,8 +45,11 @@ sealed interface NewTripEffect {
     data class Saved(val tripId: String) : NewTripEffect
 }
 
-class NewTripViewModel internal constructor(private val repository: TripRepository) : ViewModel() {
-    private val mutableState = MutableStateFlow(NewTripState())
+class NewTripViewModel internal constructor(
+    private val repository: TripRepository,
+    initialEntryMode: TripEntryMode = TripEntryMode.AIR,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(NewTripState(entryMode = initialEntryMode))
     val state: StateFlow<NewTripState> = mutableState.asStateFlow()
     private val effectChannel = Channel<NewTripEffect>(Channel.BUFFERED)
     val effects: Flow<NewTripEffect> = effectChannel.receiveAsFlow()

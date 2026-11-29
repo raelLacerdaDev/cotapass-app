@@ -154,7 +154,7 @@ internal fun NewTripDialog(model: NewTripViewModel, onCancel: () -> Unit, onSave
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickTripDate(initialDay: Long?, onDismiss: () -> Unit, onChoose: (Long) -> Unit) {
+internal fun PickTripDate(initialDay: Long?, onDismiss: () -> Unit, onChoose: (Long) -> Unit) {
     val picker = rememberDatePickerState(initialSelectedDateMillis = initialDay?.times(MILLIS_PER_DAY))
     DatePickerDialog(
         onDismissRequest = onDismiss,

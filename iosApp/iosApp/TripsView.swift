@@ -3,6 +3,8 @@ import SwiftUI
 
 struct TripsView: View {
     let onCreate: () -> Void
+    let onSettings: () -> Void
+    let canCreate: Bool
     let onSelect: (String) -> Void
     @Environment(\.colorScheme) private var scheme
     @StateObject private var scope = TripsRouteScope()
@@ -13,12 +15,18 @@ struct TripsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                Text("Minhas Viagens")
-                    .font(NightSky.heading(36, relativeTo: .largeTitle))
-                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Minhas Viagens")
+                        .font(NightSky.heading(36, relativeTo: .largeTitle))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Ajustes", action: onSettings)
+                        .font(NightSky.text())
+                }
 
                 Button("Nova viagem", action: onCreate)
                     .buttonStyle(NightSkyButtonStyle(theme: theme))
+                    .disabled(!canCreate)
 
                 TextField("Buscar por título ou destino", text: Binding(
                     get: { state?.query ?? "" },
@@ -26,7 +34,7 @@ struct TripsView: View {
                         scope.listModel.search(query: query)
                         state = scope.listModel.state.value
                     }
-                ))
+                ), prompt: Text("Buscar por título ou destino").foregroundStyle(theme.fieldPrompt))
                 .font(NightSky.text())
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("trip-search")

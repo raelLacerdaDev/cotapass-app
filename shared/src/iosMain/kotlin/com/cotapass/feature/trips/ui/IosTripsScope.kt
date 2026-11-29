@@ -5,13 +5,13 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
-class IosTripsScope {
+class IosTripsScope(initialEntryMode: TripEntryMode) {
     private val store = ViewModelStore()
     private val provider = ViewModelProvider.create(
         store = store,
         factory = viewModelFactory {
             initializer { TripsViewModels.list() }
-            initializer { TripsViewModels.form() }
+            initializer { TripsViewModels.form(initialEntryMode) }
         },
     )
 

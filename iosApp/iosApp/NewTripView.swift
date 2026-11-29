@@ -11,10 +11,16 @@ struct NewTripView: View {
     let onCancel: () -> Void
     let onSaved: (String) -> Void
     @Environment(\.colorScheme) private var scheme
-    @StateObject private var scope = TripsRouteScope()
+    @StateObject private var scope: TripsRouteScope
     @State private var state: NewTripState?
     @State private var dateField: TripDateField?
     private var theme: NightSky { NightSky(scheme) }
+
+    init(entryMode: TripEntryMode, onCancel: @escaping () -> Void, onSaved: @escaping (String) -> Void) {
+        self.onCancel = onCancel
+        self.onSaved = onSaved
+        _scope = StateObject(wrappedValue: TripsRouteScope(entryMode: entryMode))
+    }
 
     var body: some View {
         ScrollView {
@@ -66,14 +72,14 @@ struct NewTripView: View {
             TextField("Título", text: Binding(
                 get: { self.state?.title ?? "" },
                 set: { send(NewTripEventTitleChanged(value: $0)) }
-            ))
+            ), prompt: Text("Título").foregroundStyle(theme.fieldPrompt))
             .textFieldStyle(.roundedBorder)
             .accessibilityIdentifier("trip-title")
 
             TextField("Destino", text: Binding(
                 get: { self.state?.destination ?? "" },
                 set: { send(NewTripEventDestinationChanged(value: $0)) }
-            ))
+            ), prompt: Text("Destino").foregroundStyle(theme.fieldPrompt))
             .textFieldStyle(.roundedBorder)
             .accessibilityIdentifier("trip-destination")
 
@@ -140,7 +146,7 @@ struct NewTripView: View {
     }
 }
 
-private struct TripDatePicker: View {
+struct TripDatePicker: View {
     let title: String
     let onCancel: () -> Void
     let onChoose: (Int64) -> Void
