@@ -18,6 +18,9 @@ internal interface TripDao {
     @Delete
     suspend fun delete(trip: TripEntity): Int
 
+    @Query("DELETE FROM trips WHERE id = :id")
+    suspend fun deleteById(id: String): Int
+
     @Query("SELECT * FROM trips ORDER BY startsOnEpochDay DESC, id DESC")
     fun observeAll(): Flow<List<TripEntity>>
 }

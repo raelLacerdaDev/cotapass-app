@@ -41,6 +41,10 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.koin.android)
         }
+
+        iosTest.dependencies {
+            implementation(kotlin("test"))
+        }
     }
 }
 
