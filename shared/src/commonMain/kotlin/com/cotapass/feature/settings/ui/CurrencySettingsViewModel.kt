@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.cotapass.feature.settings.domain.DisplayCurrency
 import com.cotapass.feature.settings.domain.ManualPtaxQuote
 import com.cotapass.feature.settings.domain.SettingsRepository
+import com.cotapass.feature.settings.domain.formatExchangeRate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 data class CurrencySettingsState(
     val currency: DisplayCurrency = DisplayCurrency.BRL,
     val rateInput: String = "",
+    val eurRateInput: String = "",
     val referenceEpochDay: Long? = null,
     val isLoading: Boolean = true,
     val loadError: String? = null,
@@ -27,6 +29,7 @@ data class CurrencySettingsState(
 
 sealed interface CurrencySettingsEvent {
     data class CurrencyChanged(val value: DisplayCurrency) : CurrencySettingsEvent
+    data class EurRateChanged(val value: String) : CurrencySettingsEvent
     data class RateChanged(val value: String) : CurrencySettingsEvent
     data class DateChanged(val epochDay: Long) : CurrencySettingsEvent
     data object ClearQuote : CurrencySettingsEvent
@@ -60,6 +63,7 @@ class CurrencySettingsViewModel internal constructor(private val repository: Set
         val draft = current.copy(error = null)
         mutableState.value = when (event) {
             is CurrencySettingsEvent.CurrencyChanged -> draft.copy(currency = event.value)
+            is CurrencySettingsEvent.EurRateChanged -> draft.copy(eurRateInput = event.value)
             is CurrencySettingsEvent.RateChanged -> draft.copy(rateInput = event.value)
             is CurrencySettingsEvent.DateChanged -> draft.copy(referenceEpochDay = event.epochDay)
             CurrencySettingsEvent.ClearQuote -> draft.copy(rateInput = "", referenceEpochDay = null)
@@ -79,6 +83,7 @@ class CurrencySettingsViewModel internal constructor(private val repository: Set
                 mutableState.value = CurrencySettingsState(
                     currency = saved.displayCurrency,
                     rateInput = saved.manualPtax?.rateText.orEmpty(),
+                    eurRateInput = saved.eurPerUsdTimesTenThousand?.formatExchangeRate().orEmpty(),
                     referenceEpochDay = saved.manualPtax?.referenceEpochDay,
                     isLoading = false,
                 )
@@ -91,8 +96,12 @@ class CurrencySettingsViewModel internal constructor(private val repository: Set
     }
 
     private fun save(draft: CurrencySettingsState, todayEpochDay: Long) {
-        val quote = try {
-            draft.parseQuote(todayEpochDay)
+        val (quote, eurRate) = try {
+            draft.parseQuote(todayEpochDay) to draft.eurRateInput.trim().takeIf { it.isNotEmpty() }?.let { input ->
+                requireNotNull(parseScaledRate(input)) {
+                    "Informe uma taxa EUR por USD positiva com até quatro casas decimais."
+                }
+            }
         } catch (error: IllegalArgumentException) {
             mutableState.value = draft.copy(error = error.message)
             return
@@ -101,7 +110,7 @@ class CurrencySettingsViewModel internal constructor(private val repository: Set
         mutableState.value = draft.copy(isSaving = true)
         viewModelScope.launch {
             try {
-                repository.saveExchange(draft.currency, quote)
+                repository.saveExchange(draft.currency, quote, eurRate)
                 effectChannel.send(CurrencySettingsEffect.Saved)
             } catch (error: CancellationException) {
                 throw error
@@ -117,14 +126,16 @@ private val ratePattern = Regex("([0-9]+)(?:[,.]([0-9]{1,4}))?")
 private fun CurrencySettingsState.parseQuote(todayEpochDay: Long): ManualPtaxQuote? {
     val input = rateInput.trim()
     if (input.isEmpty() && referenceEpochDay == null) return null
-    val parts = requireNotNull(ratePattern.matchEntire(input)?.groupValues) {
+    val scaledRate = requireNotNull(parseScaledRate(input)) {
         "Informe uma cotação positiva com até quatro casas decimais."
-    }
-    val scaledRate = (parts[1].trimStart('0') + parts[2].padEnd(4, '0')).toLongOrNull()
-    require(scaledRate != null && scaledRate > 0) {
-        "Informe uma cotação positiva dentro do intervalo aceito."
     }
     val day = requireNotNull(referenceEpochDay) { "Selecione a data de referência da cotação." }
     require(day <= todayEpochDay) { "A data de referência não pode estar no futuro." }
     return ManualPtaxQuote(scaledRate, day)
+}
+
+
+private fun parseScaledRate(input: String): Long? {
+    val parts = ratePattern.matchEntire(input)?.groupValues ?: return null
+    return (parts[1].trimStart('0') + parts[2].padEnd(4, '0')).toLongOrNull()?.takeIf { it > 0 }
 }

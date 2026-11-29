@@ -92,6 +92,14 @@ struct CurrencySettingsView: View {
                 Button("Remover cotação") { send(CurrencySettingsEventClearQuote.shared) }
             }
 
+            Text("Taxa manual · euros por US$ 1")
+            TextField("Taxa em EUR (opcional)", text: Binding(
+                get: { self.state?.eurRateInput ?? "" },
+                set: { send(CurrencySettingsEventEurRateChanged(value: $0)) }
+            ))
+            .textFieldStyle(.roundedBorder)
+            .keyboardType(.decimalPad)
+
             if let message = state.error {
                 NightSkyNotice(message: message, isError: true)
             }

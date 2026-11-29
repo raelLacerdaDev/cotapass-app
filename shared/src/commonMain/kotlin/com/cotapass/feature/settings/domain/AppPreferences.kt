@@ -26,12 +26,7 @@ data class ManualPtaxQuote(
     }
 
     val rateText: String
-        get() {
-            val whole = brlPerUsdTimesTenThousand / 10_000
-            val fraction = (brlPerUsdTimesTenThousand % 10_000).toString()
-                .padStart(4, '0').trimEnd('0').padEnd(2, '0')
-            return "$whole,$fraction"
-        }
+        get() = brlPerUsdTimesTenThousand.formatExchangeRate()
 }
 
 data class AppPreferences(
@@ -40,4 +35,12 @@ data class AppPreferences(
     val defaultEntryMode: DefaultEntryMode = DefaultEntryMode.AIR,
     val manualPtax: ManualPtaxQuote? = null,
     val quotaAlertEnabled: Boolean = true,
+    val eurPerUsdTimesTenThousand: Long? = null,
 )
+
+
+internal fun Long.formatExchangeRate(): String {
+    val whole = this / 10_000
+    val fraction = (this % 10_000).toString().padStart(4, '0').trimEnd('0').padEnd(2, '0')
+    return "$whole,$fraction"
+}

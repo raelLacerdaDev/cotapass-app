@@ -7,12 +7,14 @@ final class ReceiptRouteScope: ObservableObject {
     private let scope: IosReceiptScope
     lazy var scanner = scope.scanner()
     lazy var list = scope.list()
+    lazy var filter = scope.filter()
 
-    init(tripId: String, currency: String) {
+    init(tripId: String, currency: String, mode: TripEntryMode = .air) {
         scope = IosReceiptScope(
             tripId: tripId,
             currency: currency,
-            todayEpochDay: TripDates.epochDay(TripDates.today())
+            todayEpochDay: TripDates.epochDay(TripDates.today()),
+            mode: mode
         )
     }
 

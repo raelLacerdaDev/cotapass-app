@@ -29,7 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.cotapass.feature.receipts.ui.TripReceiptsViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.cotapass.feature.receipts.ui.ReceiptViewModels
 import com.cotapass.feature.trips.ui.TripListItem
 import com.cotapass.feature.trips.ui.TripsListViewModel
 import com.raellacerda.developer.cotapass.receipts.TripReceipts
@@ -160,7 +161,6 @@ private fun TripDetails(trip: TripListItem) {
 internal fun SelectedTripScreen(
     id: String,
     model: TripsListViewModel,
-    receipts: TripReceiptsViewModel,
     onBack: () -> Unit,
     onAddReceipt: (String) -> Unit,
 ) {
@@ -172,7 +172,7 @@ internal fun SelectedTripScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TextButton(onClick = onBack) { Text("Minhas Viagens") }
-            Text("Viagem selecionada", style = MaterialTheme.typography.headlineMedium)
+            Text("Minha viagem", style = MaterialTheme.typography.headlineMedium)
             when {
                 state.isLoading -> CircularProgressIndicator()
                 state.loadError != null -> {
@@ -191,6 +191,7 @@ internal fun SelectedTripScreen(
                             TripDetails(trip)
                         }
                     }
+                    val receipts = viewModel { ReceiptViewModels.list(id, trip.entryMode) }
                     TripReceipts(receipts, Modifier.weight(1f)) { onAddReceipt(trip.currencyCode) }
                 }
             }

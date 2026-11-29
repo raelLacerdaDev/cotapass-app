@@ -54,7 +54,7 @@ class SettingsTest {
                 val theme = async { repository.setTheme(AppTheme.DARK) }
                 val mode = async { repository.setDefaultEntryMode(DefaultEntryMode.LAND) }
                 val alert = async { repository.setQuotaAlertEnabled(false) }
-                val exchange = async { repository.saveExchange(DisplayCurrency.EUR, quote) }
+                val exchange = async { repository.saveExchange(DisplayCurrency.EUR, quote, 9_250) }
                 theme.await()
                 mode.await()
                 alert.await()
@@ -64,9 +64,9 @@ class SettingsTest {
                 val restored = DataStoreSettingsRepository(
                     PreferenceDataStoreFactory.createWithPath(scope = CoroutineScope(Dispatchers.Default + secondSession)) { path },
                 )
-                val expected = AppPreferences(AppTheme.DARK, DisplayCurrency.EUR, DefaultEntryMode.LAND, quote, false)
+                val expected = AppPreferences(AppTheme.DARK, DisplayCurrency.EUR, DefaultEntryMode.LAND, quote, false, 9_250)
                 assertEquals(expected, restored.preferences.first())
-                restored.saveExchange(DisplayCurrency.USD, null)
+                restored.saveExchange(DisplayCurrency.USD, null, 9_250)
                 assertEquals(expected.copy(displayCurrency = DisplayCurrency.USD, manualPtax = null), restored.preferences.first())
             }
         } finally {
@@ -105,6 +105,7 @@ class SettingsTest {
             }
 
             model.onEvent(CurrencySettingsEvent.RateChanged("5.6501"))
+            model.onEvent(CurrencySettingsEvent.EurRateChanged("0,925"))
             model.onEvent(CurrencySettingsEvent.Save(20_000))
             model.onEvent(CurrencySettingsEvent.Save(20_000))
             assertTrue(model.state.value.isSaving)
@@ -115,6 +116,7 @@ class SettingsTest {
             assertEquals(DisplayCurrency.EUR, repository.preferences.value.displayCurrency)
             assertEquals(ManualPtaxQuote(56_501, 20_000), repository.preferences.value.manualPtax)
             assertEquals("5,6501", repository.preferences.value.manualPtax?.rateText)
+            assertEquals(9_250L, repository.preferences.value.eurPerUsdTimesTenThousand)
         } finally {
             model.viewModelScope.cancel()
             Dispatchers.resetMain()
@@ -165,9 +167,9 @@ class SettingsTest {
             preferences.value = preferences.value.copy(quotaAlertEnabled = enabled)
         }
 
-        override suspend fun saveExchange(currency: DisplayCurrency, quote: ManualPtaxQuote?) {
+        override suspend fun saveExchange(currency: DisplayCurrency, quote: ManualPtaxQuote?, eurRate: Long?) {
             writes++
-            preferences.value = preferences.value.copy(displayCurrency = currency, manualPtax = quote)
+            preferences.value = preferences.value.copy(displayCurrency = currency, manualPtax = quote, eurPerUsdTimesTenThousand = eurRate)
         }
     }
 }

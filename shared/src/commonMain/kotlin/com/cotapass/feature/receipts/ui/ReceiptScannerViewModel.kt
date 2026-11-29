@@ -183,7 +183,7 @@ private fun ReceiptScannerState.toReceipt(tripId: String): Receipt {
 
 private val decimalAmount = Regex("([0-9]+)(?:[,.]([0-9]{1,2}))?")
 
-private fun parseMinorUnits(input: String, digits: Int): Long? {
+internal fun parseMinorUnits(input: String, digits: Int): Long? {
     val parts = decimalAmount.matchEntire(input.trim())?.groupValues ?: return null
     val fraction = parts[2]
     if (fraction.length > digits) return null

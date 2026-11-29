@@ -28,6 +28,7 @@ internal class DataStoreSettingsRepository(
                 ?: DefaultEntryMode.AIR,
             manualPtax = if (rate != null && rate > 0 && day != null) ManualPtaxQuote(rate, day) else null,
             quotaAlertEnabled = saved[QUOTA_ALERT] ?: true,
+            eurPerUsdTimesTenThousand = saved[EUR_RATE]?.takeIf { it > 0 },
         )
     }
 
@@ -43,9 +44,10 @@ internal class DataStoreSettingsRepository(
         store.edit { it[QUOTA_ALERT] = enabled }
     }
 
-    override suspend fun saveExchange(currency: DisplayCurrency, quote: ManualPtaxQuote?) {
+    override suspend fun saveExchange(currency: DisplayCurrency, quote: ManualPtaxQuote?, eurRate: Long?) {
         store.edit { preferences ->
             preferences[CURRENCY] = currency.code
+            if (eurRate == null) preferences.remove(EUR_RATE) else preferences[EUR_RATE] = eurRate
             if (quote == null) {
                 preferences.remove(PTAX_RATE)
                 preferences.remove(PTAX_DAY)
@@ -62,6 +64,7 @@ internal class DataStoreSettingsRepository(
         val ENTRY_MODE = stringPreferencesKey("default_entry_mode")
         val PTAX_RATE = longPreferencesKey("manual_ptax_rate_scaled")
         val PTAX_DAY = longPreferencesKey("manual_ptax_reference_epoch_day")
+        val EUR_RATE = longPreferencesKey("manual_eur_per_usd_scaled")
         val QUOTA_ALERT = booleanPreferencesKey("quota_alert_enabled")
     }
 }

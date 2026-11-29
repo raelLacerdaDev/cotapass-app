@@ -97,7 +97,6 @@ internal fun TripsNavigation(settings: SettingsViewModel) {
                 SelectedTripScreen(
                     id = route.id,
                     model = viewModel { TripsViewModels.list() },
-                    receipts = viewModel { ReceiptViewModels.list(route.id) },
                     onBack = { close(route) },
                     onAddReceipt = { currency ->
                         if (backStack.lastOrNull() == route) {

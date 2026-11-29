@@ -103,6 +103,16 @@ internal fun CurrencySettingsDialog(model: CurrencySettingsViewModel, onClose: (
                         ) { Text("Remover cotação") }
                     }
 
+                    OutlinedTextField(
+                        value = state.eurRateInput,
+                        onValueChange = { model.onEvent(CurrencySettingsEvent.EurRateChanged(it)) },
+                        label = { Text("Taxa manual (€ por US$ 1)") },
+                        supportingText = { Text("Opcional. Usada na exibição em EUR.") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        enabled = !state.isSaving,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     state.error?.let { TripNotice(it, isError = true) }
                 }
             }

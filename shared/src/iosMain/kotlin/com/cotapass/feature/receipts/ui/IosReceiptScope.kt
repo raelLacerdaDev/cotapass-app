@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cotapass.core.platform.MAX_RECEIPT_PHOTO_BYTES
+import com.cotapass.feature.trips.ui.TripEntryMode
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -13,17 +14,20 @@ import platform.Foundation.NSData
 import platform.Foundation.create
 import platform.posix.memcpy
 
-class IosReceiptScope(tripId: String, currency: String, todayEpochDay: Long) {
+class IosReceiptScope(tripId: String, currency: String, todayEpochDay: Long, mode: TripEntryMode) {
     private val store = ViewModelStore()
     private val provider = ViewModelProvider.create(
         store = store,
         factory = viewModelFactory {
-            initializer { ReceiptViewModels.list(tripId) }
+            initializer { ReceiptViewModels.list(tripId, mode) }
+            initializer { ReceiptViewModels.filter() }
             initializer { ReceiptViewModels.scanner(tripId, currency, todayEpochDay) }
         },
     )
 
     fun list(): TripReceiptsViewModel = provider[TripReceiptsViewModel::class]
+
+    fun filter(): NewReceiptFilterViewModel = provider[NewReceiptFilterViewModel::class]
 
     fun scanner(): ReceiptScannerViewModel = provider[ReceiptScannerViewModel::class]
 

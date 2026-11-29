@@ -119,7 +119,7 @@ struct SelectedTripView: View {
         let theme = NightSky(scheme)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Viagem selecionada")
+                Text("Minha viagem")
                     .font(NightSky.heading(32, relativeTo: .title))
                     .accessibilityAddTraits(.isHeader)
                 if let state, !state.isLoading {
@@ -131,7 +131,7 @@ struct SelectedTripView: View {
                             .padding(20)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(theme.card, in: RoundedRectangle(cornerRadius: 20))
-                        TripReceiptsView(tripId: id) { onAddReceipt(trip.currencyCode) }
+                        TripReceiptsView(tripId: id, mode: trip.entryMode) { onAddReceipt(trip.currencyCode) }
                     } else {
                         NightSkyNotice(message: "Viagem indisponível.")
                     }

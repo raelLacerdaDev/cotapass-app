@@ -11,5 +11,5 @@ internal interface SettingsRepository {
 
     suspend fun setQuotaAlertEnabled(enabled: Boolean)
 
-    suspend fun saveExchange(currency: DisplayCurrency, quote: ManualPtaxQuote?)
+    suspend fun saveExchange(currency: DisplayCurrency, quote: ManualPtaxQuote?, eurRate: Long? = null)
 }
