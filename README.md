@@ -24,11 +24,15 @@ Abra uma nota para conferir o comprovante e os valores, simular o impacto de uma
 
 ## Estado do app
 
-As funcionalidades acima estão disponíveis nos builds de desenvolvimento para Android e iOS. A validação do MVP e a publicação na App Store e no Google Play estão planejadas.
+O fluxo do MVP foi validado em builds de desenvolvimento no emulador Android e no simulador iOS. O [relatório da Etapa 9](docs/09-validacao-mvp.md) descreve o que foi testado e os pontos que ainda exigem aparelho físico. A publicação na App Store e no Google Play está planejada.
 
 ## Sobre o projeto
 
 O CotaPass usa Kotlin Multiplatform para compartilhar a lógica e os dados. A interface é feita em Jetpack Compose no Android e SwiftUI no iOS. Os guias do [banco de dados](docs/02-room-kmp.md), do [repositório de viagens](docs/03-trips-repository.md), das [telas de viagens](docs/04-minhas-viagens.md), dos [ajustes e da cotação manual](docs/05-ajustes-e-ptax.md), do [scanner de notas](docs/06-adicionar-nota-scanner.md), do [resumo e filtros](docs/07-resumo-e-filtros.md) e dos [detalhes da nota, extrato e guia](docs/08-detalhe-declaracao-guia.md) documentam a implementação.
+
+## Build local
+
+O [guia de build](docs/build.md) reúne os pré-requisitos, os comandos para Android e iOS e a execução dos testes compartilhados.
 
 ## Direitos autorais
 

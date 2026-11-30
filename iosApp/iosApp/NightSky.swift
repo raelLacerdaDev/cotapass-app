@@ -65,6 +65,18 @@ struct NightSkyButtonStyle: ButtonStyle {
     }
 }
 
+struct NightSkyTextButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .foregroundStyle(.tint)
+            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
+    }
+}
+
 enum TripDates {
     static let utc = TimeZone(secondsFromGMT: 0)!
     static let daySeconds = 86_400.0

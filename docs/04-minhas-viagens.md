@@ -8,7 +8,7 @@ A lista e o formulário usam o mesmo `TripRepository` registrado no Koin. O Room
 | --- | --- | --- |
 | Minhas Viagens | MVVM | `TripsListViewModel` publica `StateFlow<TripsListState>` e oferece métodos de busca, nova tentativa e exclusão. |
 | Nova Viagem | MVI | `NewTripViewModel` recebe `NewTripEvent`, publica `NewTripState` e emite `NewTripEffect.Saved` quando a escrita termina. |
-| Viagem selecionada | MVVM | A rota recebe apenas o ID e usa o ViewModel da lista em uma instância própria para ler os dados atuais da viagem. |
+| Minha viagem | MVVM | A rota recebe apenas o ID e usa o ViewModel da lista em uma instância própria para ler os dados da viagem. O [resumo e os filtros](07-resumo-e-filtros.md) têm estado compartilhado próprio. |
 
 **Escopo por rota.** No Android, cada chave serializável entra no `rememberNavBackStack`. O decorador `rememberViewModelStoreNavEntryDecorator()` mantém um `ViewModelStore` por entrada. A função `viewModel { … }` pede ao Koin uma instância quando a entrada precisa dela. No iOS, cada tela ou modal tem um `@StateObject` que possui um `IosTripsScope`. Ele contém um `ViewModelStore` Kotlin e o limpa quando o dono é descartado. O `NavigationStack` recebe um array de rotas tipadas. O formulário é apresentado por uma rota de sheet. [Android Developers — Save and manage navigation state](https://developer.android.com/guide/navigation/navigation-3/save-state) · [Apple — Understanding the navigation stack](https://developer.apple.com/documentation/swiftui/understanding-the-navigation-stack)
 

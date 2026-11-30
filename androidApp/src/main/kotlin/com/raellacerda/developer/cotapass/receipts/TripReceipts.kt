@@ -23,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cotapass.feature.receipts.ui.QuotaSummary
@@ -110,7 +112,10 @@ private fun QuotaCard(summary: QuotaSummary, onDeclaration: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Resumo da cota", style = MaterialTheme.typography.titleLarge)
-            LinearProgressIndicator(progress = { summary.progress.toFloat() }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                progress = { summary.progress.toFloat() },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Proporção da cota usada" },
+            )
             summary.amounts.forEach { amount ->
                 val values = listOfNotNull(amount.usd, amount.converted).joinToString(" · ")
                 Text("${amount.label}  ${values}", style = MaterialTheme.typography.bodyMedium)

@@ -7,6 +7,7 @@ struct TripsView: View {
     let canCreate: Bool
     let onSelect: (String) -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var scope = TripsRouteScope()
     @State private var state: TripsListState?
     @State private var pendingDelete: TripListItem?
@@ -15,29 +16,47 @@ struct TripsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .firstTextBaseline) {
+                headerLayout {
                     Text("Minhas Viagens")
                         .font(NightSky.heading(36, relativeTo: .largeTitle))
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                     Button("Ajustes", action: onSettings)
                         .font(NightSky.text())
+                        .buttonStyle(NightSkyTextButtonStyle())
                 }
 
                 Button("Nova viagem", action: onCreate)
                     .buttonStyle(NightSkyButtonStyle(theme: theme))
                     .disabled(!canCreate)
 
-                TextField("Buscar por título ou destino", text: Binding(
-                    get: { state?.query ?? "" },
-                    set: { query in
-                        scope.listModel.search(query: query)
-                        state = scope.listModel.state.value
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Buscar por título ou destino")
+                        .font(NightSky.text())
+                        .accessibilityHidden(true)
+                    TextField("", text: Binding(
+                        get: { state?.query ?? "" },
+                        set: { query in
+                            scope.listModel.search(query: query)
+                            state = scope.listModel.state.value
+                        }
+                    ))
+                    .font(NightSky.text())
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 44)
+                    .background {
+                        RoundedRectangle(cornerRadius: 10).fill(.background)
                     }
-                ), prompt: Text("Buscar por título ou destino").foregroundStyle(theme.fieldPrompt))
-                .font(NightSky.text())
-                .textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("trip-search")
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10).strokeBorder(theme.accent.opacity(0.45))
+                            .allowsHitTesting(false)
+                    }
+                    .accessibilityLabel("Buscar por título ou destino")
+                    .accessibilityIdentifier("trip-search")
+                }
 
                 if let message = state?.deleteError {
                     NightSkyNotice(message: message, isError: true)
@@ -76,6 +95,12 @@ struct TripsView: View {
         }
     }
 
+    private var headerLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+    }
+
     @ViewBuilder
     private func tripList(_ state: TripsListState) -> some View {
         if let message = state.loadError {
@@ -90,13 +115,13 @@ struct TripsView: View {
             ForEach(state.visibleTrips, id: \.id) { trip in
                 VStack(alignment: .leading, spacing: 12) {
                     TripCardDetails(trip: trip)
-                    HStack {
+                    headerLayout {
                         Button("Abrir viagem") { onSelect(trip.id) }
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                         Button("Excluir viagem") { pendingDelete = trip }
                             .disabled(state.deletingId != nil)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(NightSkyTextButtonStyle())
                     .font(NightSky.text(14))
                     .tint(NightSky.navy)
                 }

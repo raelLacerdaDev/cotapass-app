@@ -2,16 +2,16 @@
 
 ## Arquitetura e conceitos KMP aplicados
 
-Em **Viagem selecionada**, a lista observa as notas daquela viagem pelo Room. A ação **Adicionar nota** abre uma rota tipada com o ID da viagem e a moeda inicial. A interface nativa abre o seletor do sistema. O código compartilhado recebe uma cópia dos bytes da foto, preserva o rascunho durante a revisão e usa o ID da viagem na gravação. Android usa `PickVisualMedia`. iOS usa `PhotosPicker` e tenta importar uma representação de arquivo. Para itens que o seletor só entrega como `Data`, valida os bytes recebidos antes de passá-los ao código compartilhado. [Android Developers — Photo picker](https://developer.android.com/training/data-storage/shared/photopicker) · [Apple — Bringing Photos picker to your SwiftUI app](https://developer.apple.com/documentation/photokit/bringing-photos-picker-to-your-swiftui-app)
+Em **Minha viagem**, a lista observa as notas daquela viagem pelo Room. A ação **Adicionar nota** abre uma rota tipada com o ID da viagem e a moeda inicial. A interface nativa abre o seletor do sistema. O código compartilhado recebe uma cópia dos bytes da foto, preserva o rascunho durante a revisão e usa o ID da viagem na gravação. Android usa `PickVisualMedia`. iOS usa `PhotosPicker` e tenta importar uma representação de arquivo. Para itens que o seletor só entrega como `Data`, valida os bytes recebidos antes de passá-los ao código compartilhado. [Android Developers — Photo picker](https://developer.android.com/training/data-storage/shared/photopicker) · [Apple — Bringing Photos picker to your SwiftUI app](https://developer.apple.com/documentation/photokit/bringing-photos-picker-to-your-swiftui-app)
 
 | Camada | Responsabilidade |
 | --- | --- |
 | `domain` | `Receipt` é imutável, `ReceiptRepository` controla o acesso às notas e `ReceiptScanner` define o contrato de leitura de imagem. |
 | `data` | `FakeReceiptScanner` sugere dados fixos de demonstração. `RoomReceiptRepository` usa mappers explícitos entre `Receipt` e `ReceiptEntity`. |
-| `ui` | O scanner MVI transita da seleção para leitura, revisão e gravação. A lista observa o `Flow` do Room e permite reabrir a foto local ou excluir a nota. |
+| `ui` | O scanner MVI transita da seleção para leitura, revisão e gravação. A lista observa o `Flow` do Room. Foto, reclassificação e exclusão ficam em [Detalhes da nota](08-detalhe-declaracao-guia.md). |
 | `core.platform` | `expect/actual` fornece o diretório privado de Android e iOS. O Okio lê e grava os arquivos, e um coordenador define quando eles podem ser removidos. |
 
-O Koin associa `ReceiptScanner` à implementação fake. Ao selecionar a imagem, a interface indica que a leitura é simulada e oferece revisão de estabelecimento, valor, moeda, classificação e data. A nota usa o valor original em unidades mínimas. Para USD, esse mesmo valor é gravado como o equivalente em dólares. Para EUR, GBP, JPY ou BRL, o usuário informa o equivalente em USD. A PTAX da etapa anterior é uma referência USD/BRL e o scanner mantém a taxa cambial fora deste fluxo. A câmera e o OCR real pertencem às etapas seguintes.
+O Koin associa `ReceiptScanner` à implementação fake. Ao selecionar a imagem, a interface indica que a leitura é simulada e oferece revisão de estabelecimento, valor, moeda, classificação e data. A nota usa o valor original em unidades mínimas. Para USD, esse mesmo valor é gravado como o equivalente em dólares. Para EUR, GBP, JPY ou BRL, o usuário informa o equivalente em USD. A PTAX da etapa anterior é uma referência USD/BRL e o scanner mantém a taxa cambial fora deste fluxo. A câmera e o OCR nativo estão no backlog pós-MVP.
 
 ### Consistência entre Room e arquivos
 

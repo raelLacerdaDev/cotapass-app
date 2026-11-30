@@ -2,7 +2,7 @@
 
 ## Arquitetura e conceitos KMP aplicados
 
-Em `commonMain`, a feature de Viagens define o modelo imutável `Trip` e o contrato `TripRepository`. A camada `data` liga esse contrato ao `TripDao` com `RoomTripRepository`. O módulo `tripsModule` registra a implementação no Koin pelo tipo da interface. Quando um futuro ViewModel pedir `TripRepository`, o Koin usará o DAO provido pelo `coreModule`.
+Em `commonMain`, a feature de Viagens define o modelo imutável `Trip` e o contrato `TripRepository`. A camada `data` liga esse contrato ao `TripDao` com `RoomTripRepository`. O módulo `tripsModule` registra a implementação no Koin pelo tipo da interface. Os ViewModels de Viagens recebem `TripRepository` com o DAO provido pelo `coreModule`.
 
 | Decisão | Comportamento |
 | --- | --- |

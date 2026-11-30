@@ -27,6 +27,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -208,11 +211,12 @@ internal fun SelectedTripScreen(
 @Composable
 internal fun TripNotice(message: String, isError: Boolean = false) {
     val colors = MaterialTheme.colorScheme
+    val announcement = if (isError) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (isError) colors.errorContainer else colors.surfaceVariant,
         contentColor = if (isError) colors.onErrorContainer else colors.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(announcement),
     ) {
         Text(message, modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
     }

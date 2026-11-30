@@ -85,6 +85,7 @@ struct TripReceiptsView: View {
                 .font(NightSky.text(13))
             if let alert = quota.alert { NightSkyNotice(message: alert, isError: true) }
             Button("Resumo Declaração e-DBV") { showingDeclaration = true }
+                .buttonStyle(NightSkyTextButtonStyle())
                 .tint(NightSky.navy)
         }
         .padding(16)
@@ -128,7 +129,7 @@ struct TripReceiptsView: View {
             }
             if let message = snapshot.filterError { NightSkyNotice(message: message, isError: true) }
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(NightSkyTextButtonStyle())
         .tint(theme.accent)
     }
 
@@ -138,7 +139,7 @@ struct TripReceiptsView: View {
             Text("\(item.amountLabel) · \(TripDates.label(item.purchaseDay))")
             Text(item.classificationLabel)
             Button("Detalhes da nota") { onOpenReceipt(item.id) }
-            .buttonStyle(.borderless)
+            .buttonStyle(NightSkyTextButtonStyle())
             .tint(NightSky.navy)
         }
         .padding(16)
