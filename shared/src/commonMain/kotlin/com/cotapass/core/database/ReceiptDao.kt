@@ -21,6 +21,9 @@ internal interface ReceiptDao {
     @Query("SELECT * FROM receipts WHERE tripId = :tripId AND id = :id")
     suspend fun findByTripAndId(tripId: String, id: String): ReceiptEntity?
 
+    @Query("UPDATE receipts SET category = :category WHERE tripId = :tripId AND id = :id")
+    suspend fun updateCategory(tripId: String, id: String, category: ReceiptCategory): Int
+
     @Query("DELETE FROM receipts WHERE tripId = :tripId AND id = :id")
     suspend fun deleteByTripAndId(tripId: String, id: String): Int
 

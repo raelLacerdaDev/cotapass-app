@@ -27,10 +27,12 @@ internal fun Receipt.toEntity(): ReceiptEntity = ReceiptEntity(
     originalAmountMinor = originalAmountMinor,
     originalCurrencyCode = originalCurrencyCode,
     convertedAmountUsdCents = convertedAmountUsdCents,
-    category = when (classification) {
-        ReceiptClassification.QUOTA -> ReceiptCategory.QUOTA
-        ReceiptClassification.PERSONAL_USE_EXEMPT -> ReceiptCategory.PERSONAL_USE_EXEMPT
-    },
+    category = classification.toCategory(),
     purchasedOnEpochDay = purchasedOnEpochDay,
     imagePath = imagePath,
 )
+
+internal fun ReceiptClassification.toCategory(): ReceiptCategory = when (this) {
+    ReceiptClassification.QUOTA -> ReceiptCategory.QUOTA
+    ReceiptClassification.PERSONAL_USE_EXEMPT -> ReceiptCategory.PERSONAL_USE_EXEMPT
+}

@@ -4,6 +4,7 @@ import com.cotapass.core.database.ReceiptDao
 import com.cotapass.core.platform.ReceiptPhotoStorage
 import com.cotapass.core.platform.ReceiptPhotos
 import com.cotapass.feature.receipts.domain.Receipt
+import com.cotapass.feature.receipts.domain.ReceiptClassification
 import com.cotapass.feature.receipts.domain.ReceiptRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -27,6 +28,9 @@ internal class RoomReceiptRepository(
             dao.insert(receipt.copy(imagePath = key).toEntity())
         }
     }
+
+    override suspend fun reclassify(tripId: String, id: String, classification: ReceiptClassification): Boolean =
+        dao.updateCategory(tripId, id, classification.toCategory()) > 0
 
     override suspend fun delete(tripId: String, id: String): Boolean =
         photos.mutate { dao.deleteByTripAndId(tripId, id) > 0 }

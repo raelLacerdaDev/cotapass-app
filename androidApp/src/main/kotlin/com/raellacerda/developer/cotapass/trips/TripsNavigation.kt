@@ -19,7 +19,9 @@ import com.cotapass.feature.settings.ui.SettingsViewModel
 import com.cotapass.feature.settings.ui.SettingsViewModels
 import com.cotapass.feature.trips.ui.TripEntryMode
 import com.cotapass.feature.trips.ui.TripsViewModels
+import com.raellacerda.developer.cotapass.receipts.ReceiptDetailScreen
 import com.raellacerda.developer.cotapass.receipts.ReceiptScannerScreen
+import com.raellacerda.developer.cotapass.settings.CustomsGuideScreen
 import com.raellacerda.developer.cotapass.settings.CurrencySettingsDialog
 import com.raellacerda.developer.cotapass.settings.SettingsScreen
 import kotlinx.serialization.Serializable
@@ -35,6 +37,12 @@ private data class SelectedTrip(val id: String) : NavKey
 
 @Serializable
 private data class ReceiptScanner(val tripId: String, val currency: String, val today: Long) : NavKey
+
+@Serializable
+private data class ReceiptDetail(val tripId: String, val receiptId: String, val mode: TripEntryMode) : NavKey
+
+@Serializable
+private data object CustomsGuide : NavKey
 
 @Serializable
 private data object Settings : NavKey
@@ -98,6 +106,9 @@ internal fun TripsNavigation(settings: SettingsViewModel) {
                     id = route.id,
                     model = viewModel { TripsViewModels.list() },
                     onBack = { close(route) },
+                    onOpenReceipt = { id, mode ->
+                        if (backStack.lastOrNull() == route) backStack.add(ReceiptDetail(route.id, id, mode))
+                    },
                     onAddReceipt = { currency ->
                         if (backStack.lastOrNull() == route) {
                             backStack.add(ReceiptScanner(route.id, currency, todayEpochDay()))
@@ -111,10 +122,18 @@ internal fun TripsNavigation(settings: SettingsViewModel) {
                     onClose = { close(route) },
                 )
             }
+            entry<ReceiptDetail> { route ->
+                ReceiptDetailScreen(
+                    model = viewModel { ReceiptViewModels.detail(route.tripId, route.receiptId, route.mode) },
+                    onClose = { close(route) },
+                )
+            }
+            entry<CustomsGuide> { CustomsGuideScreen(onBack = { close(CustomsGuide) }) }
             entry<Settings> {
                 SettingsScreen(
                     model = settings,
                     onBack = { close(Settings) },
+                    onGuide = { if (backStack.lastOrNull() == Settings) backStack.add(CustomsGuide) },
                     onExchange = { if (backStack.lastOrNull() == Settings) backStack.add(CurrencySettings) },
                 )
             }

@@ -7,6 +7,7 @@ import com.cotapass.feature.receipts.domain.ReceiptFiltersRepository
 import com.cotapass.feature.receipts.domain.ReceiptRepository
 import com.cotapass.feature.receipts.domain.ReceiptScanner
 import com.cotapass.feature.receipts.ui.NewReceiptFilterViewModel
+import com.cotapass.feature.receipts.ui.ReceiptDetailViewModel
 import com.cotapass.feature.receipts.ui.ReceiptScannerViewModel
 import com.cotapass.feature.receipts.ui.TripReceiptsViewModel
 import com.cotapass.feature.trips.ui.TripEntryMode
@@ -20,6 +21,9 @@ internal val receiptsModule = module {
 
     factory { (tripId: String, currency: String, today: Long) ->
         ReceiptScannerViewModel(tripId, currency, today, get(), get())
+    }
+    factory { (tripId: String, receiptId: String, mode: TripEntryMode) ->
+        ReceiptDetailViewModel(tripId, receiptId, mode, get())
     }
     factory { (tripId: String, mode: TripEntryMode) -> TripReceiptsViewModel(tripId, mode, get(), get(), get()) }
 }

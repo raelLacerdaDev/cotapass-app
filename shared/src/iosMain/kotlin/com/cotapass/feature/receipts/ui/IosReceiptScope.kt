@@ -36,6 +36,20 @@ class IosReceiptScope(tripId: String, currency: String, todayEpochDay: Long, mod
     }
 }
 
+class IosReceiptDetailScope(tripId: String, receiptId: String, mode: TripEntryMode) {
+    private val store = ViewModelStore()
+    private val provider = ViewModelProvider.create(
+        store = store,
+        factory = viewModelFactory {
+            initializer { ReceiptViewModels.detail(tripId, receiptId, mode) }
+        },
+    )
+
+    fun detail(): ReceiptDetailViewModel = provider[ReceiptDetailViewModel::class]
+
+    fun close() { store.clear() }
+}
+
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 object IosReceiptPhotos {
     fun select(model: ReceiptScannerViewModel, data: NSData) {
@@ -50,7 +64,7 @@ object IosReceiptPhotos {
 
     fun selected(model: ReceiptScannerViewModel): NSData? = model.photoBytes()?.toData()
 
-    suspend fun load(model: TripReceiptsViewModel, id: String): NSData? = model.loadPhoto(id)?.toData()
+    suspend fun loadDetail(model: ReceiptDetailViewModel): NSData? = model.loadPhoto()?.toData()
 
     private fun ByteArray.toData(): NSData? =
         if (isEmpty()) null else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }

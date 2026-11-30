@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     let model: SettingsViewModel
     let onExchange: () -> Void
+    let onGuide: () -> Void
 
     @Environment(\.colorScheme) private var scheme
     @State private var state: SettingsState?
@@ -14,6 +15,8 @@ struct SettingsView: View {
                 Text("Ajustes")
                     .font(NightSky.heading(36, relativeTo: .largeTitle))
                     .accessibilityAddTraits(.isHeader)
+
+                Button("Guia Alfandegário", action: onGuide).buttonStyle(.bordered)
 
                 if let state, !state.isLoading {
                     if let message = state.loadError {

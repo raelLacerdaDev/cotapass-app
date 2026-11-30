@@ -48,6 +48,10 @@ class ReceiptRepositoryTest {
                 assertContentEquals(bytes, receipts.readPhoto(trip.id, receipt.id))
                 assertNull(receipts.readPhoto("another-trip", receipt.id))
                 assertFalse(receipts.delete("another-trip", receipt.id))
+                assertFalse(receipts.reclassify("another-trip", receipt.id, ReceiptClassification.PERSONAL_USE_EXEMPT))
+                assertTrue(receipts.reclassify(trip.id, receipt.id, ReceiptClassification.PERSONAL_USE_EXEMPT))
+                val reclassified = receipts.observeByTrip(trip.id).first().single()
+                assertEquals(saved.copy(classification = ReceiptClassification.PERSONAL_USE_EXEMPT), reclassified)
 
                 assertFails { receipts.insert(receipt.copy(tripId = "missing", id = "other"), byteArrayOf(4)) }
                 assertFails { receipts.insert(receipt, byteArrayOf(5)) }

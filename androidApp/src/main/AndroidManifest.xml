@@ -9,6 +9,15 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <provider
+            android:name=".receipts.DeclarationFileProvider"
+            android:authorities="${applicationId}.declarations"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/declaration_share_paths" />
+        </provider>
         <activity
             android:exported="true"
             android:name=".MainActivity">

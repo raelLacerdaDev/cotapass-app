@@ -11,5 +11,8 @@ object ReceiptViewModels {
     fun list(tripId: String, mode: TripEntryMode): TripReceiptsViewModel =
         KoinPlatform.getKoin().get { parametersOf(tripId, mode) }
 
+    fun detail(tripId: String, receiptId: String, mode: TripEntryMode): ReceiptDetailViewModel =
+        KoinPlatform.getKoin().get { parametersOf(tripId, receiptId, mode) }
+
     fun filter(): NewReceiptFilterViewModel = KoinPlatform.getKoin().get()
 }

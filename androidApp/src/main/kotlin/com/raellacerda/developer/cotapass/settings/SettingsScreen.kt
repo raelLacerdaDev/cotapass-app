@@ -33,7 +33,7 @@ import com.raellacerda.developer.cotapass.trips.TripNotice
 import com.raellacerda.developer.cotapass.trips.formatTripDate
 
 @Composable
-internal fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit, onExchange: () -> Unit) {
+internal fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit, onExchange: () -> Unit, onGuide: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val preferences = state.preferences
 
@@ -44,6 +44,7 @@ internal fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit, onExch
         ) {
             TextButton(onClick = onBack) { Text("Minhas Viagens") }
             Text("Ajustes", style = MaterialTheme.typography.headlineLarge)
+            OutlinedButton(onClick = onGuide, modifier = Modifier.fillMaxWidth()) { Text("Guia Alfandegário") }
             state.writeError?.let { TripNotice(it, isError = true) }
             when {
                 state.isLoading -> CircularProgressIndicator()

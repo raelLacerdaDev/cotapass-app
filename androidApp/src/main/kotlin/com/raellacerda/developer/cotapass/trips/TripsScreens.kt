@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cotapass.feature.receipts.ui.ReceiptViewModels
+import com.cotapass.feature.trips.ui.TripEntryMode
 import com.cotapass.feature.trips.ui.TripListItem
 import com.cotapass.feature.trips.ui.TripsListViewModel
 import com.raellacerda.developer.cotapass.receipts.TripReceipts
@@ -163,6 +164,7 @@ internal fun SelectedTripScreen(
     model: TripsListViewModel,
     onBack: () -> Unit,
     onAddReceipt: (String) -> Unit,
+    onOpenReceipt: (String, TripEntryMode) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val trip = state.trips.firstOrNull { it.id == id }
@@ -192,7 +194,11 @@ internal fun SelectedTripScreen(
                         }
                     }
                     val receipts = viewModel { ReceiptViewModels.list(id, trip.entryMode) }
-                    TripReceipts(receipts, Modifier.weight(1f)) { onAddReceipt(trip.currencyCode) }
+                    TripReceipts(
+                        trip, receipts, Modifier.weight(1f),
+                        onOpenReceipt = { onOpenReceipt(it, trip.entryMode) },
+                        onAdd = { onAddReceipt(trip.currencyCode) },
+                    )
                 }
             }
         }

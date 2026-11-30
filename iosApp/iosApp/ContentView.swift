@@ -4,7 +4,9 @@ import SwiftUI
 private enum TripsRoute: Hashable {
     case selected(String)
     case scanReceipt(tripId: String, currency: String)
+    case receiptDetail(tripId: String, receiptId: String, mode: TripEntryMode)
     case settings
+    case customsGuide
 }
 
 private enum TripsSheet: Identifiable {
@@ -35,6 +37,18 @@ private final class TripsRouter: ObservableObject {
 
     func receiptSaved() {
         if case .scanReceipt? = path.last { path.removeLast() }
+    }
+
+    func openReceipt(tripId: String, receiptId: String, mode: TripEntryMode) {
+        path.append(.receiptDetail(tripId: tripId, receiptId: receiptId, mode: mode))
+    }
+
+    func receiptDeleted() {
+        if case .receiptDetail? = path.last { path.removeLast() }
+    }
+
+    func openGuide() {
+        path.append(.customsGuide)
     }
 
     func openSettings() {
@@ -104,13 +118,22 @@ struct ContentView: View {
             .navigationDestination(for: TripsRoute.self) { route in
                 switch route {
                 case let .selected(id):
-                    SelectedTripView(id: id) { router.scanReceipt(tripId: id, currency: $0) }
+                    SelectedTripView(
+                        id: id,
+                        onAddReceipt: { router.scanReceipt(tripId: id, currency: $0) },
+                        onOpenReceipt: { router.openReceipt(tripId: id, receiptId: $0, mode: $1) }
+                    )
                 case let .scanReceipt(tripId, currency):
                     ReceiptScannerView(tripId: tripId, currency: currency, onSaved: router.receiptSaved)
+                case let .receiptDetail(tripId, receiptId, mode):
+                    ReceiptDetailView(tripId: tripId, receiptId: receiptId, mode: mode, onDeleted: router.receiptDeleted)
+                case .customsGuide:
+                    CustomsGuideView()
                 case .settings:
                     SettingsView(
                         model: settings.model,
-                        onExchange: router.editCurrency
+                        onExchange: router.editCurrency,
+                        onGuide: router.openGuide
                     )
                 }
             }

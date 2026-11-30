@@ -111,6 +111,7 @@ struct TripsView: View {
 struct SelectedTripView: View {
     let id: String
     let onAddReceipt: (String) -> Void
+    let onOpenReceipt: (String, TripEntryMode) -> Void
     @Environment(\.colorScheme) private var scheme
     @StateObject private var scope = TripsRouteScope()
     @State private var state: TripsListState?
@@ -131,7 +132,9 @@ struct SelectedTripView: View {
                             .padding(20)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(theme.card, in: RoundedRectangle(cornerRadius: 20))
-                        TripReceiptsView(tripId: id, mode: trip.entryMode) { onAddReceipt(trip.currencyCode) }
+                        TripReceiptsView(trip: trip, onOpenReceipt: { onOpenReceipt($0, trip.entryMode) }) {
+                            onAddReceipt(trip.currencyCode)
+                        }
                     } else {
                         NightSkyNotice(message: "Viagem indisponível.")
                     }

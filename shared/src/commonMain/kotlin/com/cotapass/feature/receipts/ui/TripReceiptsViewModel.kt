@@ -11,6 +11,7 @@ import com.cotapass.feature.receipts.domain.ReceiptRepository
 import com.cotapass.feature.settings.domain.SettingsRepository
 import com.cotapass.feature.trips.domain.TravelMode
 import com.cotapass.feature.trips.ui.TripEntryMode
+import com.cotapass.feature.trips.ui.TripListItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,9 @@ data class ReceiptListItem(
     val classification: ReceiptClassification,
     val usdCents: Long,
     val currencyCode: String,
-)
+) {
+    val usdLabel: String get() = formatMoney("US$", usdCents, 2)
+}
 
 enum class ReceiptFilterMode(val label: String) {
     ALL("Todas"), QUOTA("Na cota"), PERSONAL("Uso pessoal"),
@@ -40,8 +43,6 @@ data class TripReceiptsState(
     val receipts: List<ReceiptListItem> = emptyList(),
     val isLoading: Boolean = true,
     val loadError: String? = null,
-    val deletingId: String? = null,
-    val deleteError: String? = null,
     val quota: QuotaSummary? = null,
     val quotaError: String? = null,
     val query: String = "",
@@ -50,6 +51,8 @@ data class TripReceiptsState(
     val activeFilterId: String? = null,
     val filterError: String? = null,
 ) {
+    fun declaration(trip: TripListItem): DeclarationPreview? = buildDeclaration(trip)
+
     val activeFilter: SavedReceiptFilter? get() = savedFilters.firstOrNull { it.id == activeFilterId }
 
     val visibleReceipts: List<ReceiptListItem>
@@ -145,33 +148,9 @@ class TripReceiptsViewModel internal constructor(
             }
         }
     }
-
-    fun delete(id: String) {
-        if (mutableState.value.deletingId != null) return
-        mutableState.update { it.copy(deletingId = id, deleteError = null) }
-        viewModelScope.launch {
-            try {
-                repository.delete(tripId, id)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                mutableState.update { it.copy(deleteError = "Não foi possível excluir a nota.") }
-            } finally {
-                mutableState.update { it.copy(deletingId = null) }
-            }
-        }
-    }
-
-    suspend fun loadPhoto(id: String): ByteArray? = try {
-        repository.readPhoto(tripId, id)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        null
-    }
 }
 
-private fun Receipt.toListItem(): ReceiptListItem {
+internal fun Receipt.toListItem(): ReceiptListItem {
     val fractionDigits = ReceiptCurrency.entries.firstOrNull { it.code == originalCurrencyCode }?.fractionDigits ?: 2
     return ReceiptListItem(
         id = id,

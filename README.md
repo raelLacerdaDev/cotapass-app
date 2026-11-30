@@ -18,19 +18,17 @@ Abra uma viagem, selecione uma foto do comprovante e revise estabelecimento, val
 
 Veja quanto da cota foi usado, quanto resta e a estimativa de imposto de 50% sobre o excedente. O resumo separa as compras que entram na cota dos itens classificados como uso pessoal isento. Consulte os totais em dólares e o equivalente na moeda escolhida quando houver uma taxa configurada. Busque notas por estabelecimento, classificação ou moeda e salve filtros personalizados por palavra-chave ou valor mínimo em USD.
 
-## Funcionalidades planejadas
+## Detalhes da nota, guia e extrato
 
-- **Detalhes da nota** reúne a imagem, o estabelecimento, o valor original, o valor convertido e a classificação entre compra que entra na cota e item de uso pessoal isento.
-- **Extrato para a e-DBV** permite exportar um resumo para consultar ao preparar a declaração.
-- **Guia alfandegário** reúne orientações sobre bagagem, comprovantes e declaração.
+Abra uma nota para conferir o comprovante e os valores, simular o impacto de uma reclassificação, salvar a categoria ou excluir a nota. O resumo pode ser compartilhado como um arquivo de texto com todas as notas da viagem para consultar ao preparar a e-DBV. Em Ajustes, o Guia Alfandegário reúne orientações sobre bagagem, isenções, comprovantes e declaração com links da Receita Federal.
 
 ## Estado do app
 
-Minhas Viagens, Ajustes, Adicionar Nota e Resumo da Cota estão disponíveis nos builds de desenvolvimento para Android e iOS. A publicação na App Store e no Google Play está planejada.
+As funcionalidades acima estão disponíveis nos builds de desenvolvimento para Android e iOS. A validação do MVP e a publicação na App Store e no Google Play estão planejadas.
 
 ## Sobre o projeto
 
-O CotaPass usa Kotlin Multiplatform para compartilhar a lógica e os dados. A interface é feita em Jetpack Compose no Android e SwiftUI no iOS. Os guias do [banco de dados](docs/02-room-kmp.md), do [repositório de viagens](docs/03-trips-repository.md), das [telas de viagens](docs/04-minhas-viagens.md), dos [ajustes e da cotação manual](docs/05-ajustes-e-ptax.md), do [scanner de notas](docs/06-adicionar-nota-scanner.md) e do [resumo e filtros](docs/07-resumo-e-filtros.md) documentam a implementação.
+O CotaPass usa Kotlin Multiplatform para compartilhar a lógica e os dados. A interface é feita em Jetpack Compose no Android e SwiftUI no iOS. Os guias do [banco de dados](docs/02-room-kmp.md), do [repositório de viagens](docs/03-trips-repository.md), das [telas de viagens](docs/04-minhas-viagens.md), dos [ajustes e da cotação manual](docs/05-ajustes-e-ptax.md), do [scanner de notas](docs/06-adicionar-nota-scanner.md), do [resumo e filtros](docs/07-resumo-e-filtros.md) e dos [detalhes da nota, extrato e guia](docs/08-detalhe-declaracao-guia.md) documentam a implementação.
 
 ## Direitos autorais
 

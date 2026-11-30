@@ -75,6 +75,10 @@ class ReceiptScannerTest {
             saved += receipt
         }
 
+        override suspend fun reclassify(
+            tripId: String, id: String, classification: ReceiptClassification,
+        ): Boolean = false
+
         override suspend fun delete(tripId: String, id: String): Boolean = false
 
         override suspend fun readPhoto(tripId: String, id: String): ByteArray? = null
