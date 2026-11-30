@@ -8,10 +8,13 @@ import com.cotapass.feature.settings.domain.AppTheme
 import com.cotapass.feature.settings.domain.DefaultEntryMode
 import com.cotapass.feature.settings.domain.DisplayCurrency
 import com.cotapass.feature.settings.domain.ManualPtaxQuote
+import com.cotapass.feature.settings.domain.OfficialPtaxQuote
 import com.cotapass.feature.settings.domain.SettingsRepository
 import com.cotapass.feature.settings.ui.CurrencySettingsEffect
 import com.cotapass.feature.settings.ui.CurrencySettingsEvent
 import com.cotapass.feature.settings.ui.CurrencySettingsViewModel
+import com.cotapass.feature.settings.ui.PtaxRefreshStatus
+import com.cotapass.feature.settings.ui.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +31,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.LocalDate
 import okio.FileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +39,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -146,6 +152,56 @@ class SettingsTest {
         } finally {
             closed.viewModelScope.cancel()
             confirmed.viewModelScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun ptaxRefreshValidatesDateDeduplicatesAndReportsTheFallbackInUse() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val repository = InMemorySettings()
+        val clock = object : Clock {
+            override fun now() = Instant.parse("2026-11-30T01:00:00Z")
+        }
+        val friday = LocalDate(2026, 11, 27).toEpochDays()
+        val manual = ManualPtaxQuote(52_000, friday)
+        repository.preferences.value = AppPreferences(manualPtax = manual)
+        var failed = true
+        var calls = 0
+        val model = SettingsViewModel(repository, { day ->
+            calls++
+            check(!failed)
+            OfficialPtaxQuote(55_430, day - 2, clock.now().toEpochMilliseconds()).also {
+                repository.preferences.value = repository.preferences.value.copy(officialPtax = it)
+            }
+        }, clock)
+        try {
+            runCurrent()
+            val today = model.ptaxTodayEpochDay()
+            assertEquals(LocalDate(2026, 11, 29).toEpochDays(), today)
+            model.refreshPtax(today + 1)
+            assertEquals(PtaxRefreshStatus.INVALID_DATE, model.state.value.ptaxStatus)
+            assertEquals(0, calls)
+            model.refreshPtax(today)
+            model.refreshPtax(today)
+            runCurrent()
+            assertEquals(1, calls)
+            assertEquals(PtaxRefreshStatus.FAILED, model.state.value.ptaxStatus)
+            assertTrue(model.state.value.ptaxMessage.orEmpty().contains("cotação manual"))
+
+            failed = false
+            model.refreshPtax(today)
+            runCurrent()
+            assertEquals(PtaxRefreshStatus.EARLIER, model.state.value.ptaxStatus)
+            assertEquals(55_430L, model.state.value.preferences.brlRate)
+
+            failed = true
+            model.refreshPtax(today)
+            runCurrent()
+            assertTrue(model.state.value.ptaxMessage.orEmpty().contains("cotação oficial salva"))
+            assertEquals(manual, model.state.value.preferences.manualPtax)
+        } finally {
+            model.viewModelScope.cancel()
             Dispatchers.resetMain()
         }
     }

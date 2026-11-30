@@ -36,7 +36,11 @@ data class AppPreferences(
     val manualPtax: ManualPtaxQuote? = null,
     val quotaAlertEnabled: Boolean = true,
     val eurPerUsdTimesTenThousand: Long? = null,
-)
+    val officialPtax: OfficialPtaxQuote? = null,
+) {
+    val brlRate: Long? get() = officialPtax?.brlPerUsdTimesTenThousand ?: manualPtax?.brlPerUsdTimesTenThousand
+    val brlReferenceDay: Long? get() = officialPtax?.referenceEpochDay ?: manualPtax?.referenceEpochDay
+}
 
 
 internal fun Long.formatExchangeRate(): String {

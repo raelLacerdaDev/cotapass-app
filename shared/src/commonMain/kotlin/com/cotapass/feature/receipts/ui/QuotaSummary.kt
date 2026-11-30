@@ -15,13 +15,14 @@ data class QuotaSummary(
     val alert: String?,
     val exchangeNote: String?,
     val referenceDay: Long?,
+    val exchangeUpdatedAt: String? = null,
 )
 
 internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, preferences: AppPreferences): QuotaSummary {
     val quota = calculateTripQuota(mode, receipts)
     val currency = preferences.displayCurrency
     val rate = when (currency) {
-        DisplayCurrency.BRL -> preferences.manualPtax?.brlPerUsdTimesTenThousand
+        DisplayCurrency.BRL -> preferences.brlRate
         DisplayCurrency.EUR -> preferences.eurPerUsdTimesTenThousand
         DisplayCurrency.USD -> null
     }
@@ -50,7 +51,9 @@ internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, prefer
     val note = when {
         conversionOverflow -> "Alguns valores em ${currency.code} excedem a capacidade de exibição."
         currency == DisplayCurrency.USD -> null
-        rate == null -> "Cadastre a taxa de ${currency.code} por USD em Moeda e PTAX para ver o equivalente."
+        rate == null && currency == DisplayCurrency.BRL -> "Consulte a PTAX em Ajustes ou cadastre uma cotação manual."
+        rate == null -> "Cadastre a taxa de EUR por USD em Moeda e PTAX para ver o equivalente."
+        currency == DisplayCurrency.BRL && preferences.officialPtax != null -> "Conversão pela PTAX do BCB · Venda no fechamento"
         currency == DisplayCurrency.BRL -> "Conversão com cotação manual USD/BRL"
         else -> "Conversão com taxa manual EUR por USD."
     }
@@ -65,7 +68,8 @@ internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, prefer
         progress = (quota.subjectToQuota.toDouble() / quota.limit).coerceIn(0.0, 1.0),
         alert = alert,
         exchangeNote = note,
-        referenceDay = preferences.manualPtax?.referenceEpochDay?.takeIf { currency == DisplayCurrency.BRL && rate != null },
+        referenceDay = preferences.brlReferenceDay?.takeIf { currency == DisplayCurrency.BRL },
+        exchangeUpdatedAt = preferences.officialPtax?.updatedAtText?.takeIf { currency == DisplayCurrency.BRL },
     )
 }
 

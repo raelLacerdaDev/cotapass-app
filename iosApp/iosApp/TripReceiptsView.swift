@@ -81,6 +81,9 @@ struct TripReceiptsView: View {
                 let date = quota.referenceDay.map { " · \(TripDates.label($0.int64Value))" } ?? ""
                 Text(note + date).font(NightSky.text(13))
             }
+            if let updated = quota.exchangeUpdatedAt {
+                Text("Última atualização · \(updated)").font(NightSky.text(13))
+            }
             Text("Estimativa para bagagem acompanhada, com base na classificação informada.")
                 .font(NightSky.text(13))
             if let alert = quota.alert { NightSkyNotice(message: alert, isError: true) }

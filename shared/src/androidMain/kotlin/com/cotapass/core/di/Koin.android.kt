@@ -8,6 +8,8 @@ import com.cotapass.core.platform.ReceiptPhotoDirectory
 import com.cotapass.core.platform.ReceiptPhotoStorage
 import com.cotapass.feature.receipts.data.MlKitReceiptScanner
 import com.cotapass.feature.receipts.domain.ReceiptScanner
+import com.cotapass.feature.settings.data.ptaxHttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import okio.Path.Companion.toPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -18,6 +20,7 @@ fun initKoinAndroid(context: Context) {
 }
 
 internal actual fun platformModule(): Module = module {
+    single { ptaxHttpClient(OkHttp) }
     single<ReceiptScanner> { MlKitReceiptScanner() }
     single {
         val directory = ReceiptPhotoDirectory(androidContext())

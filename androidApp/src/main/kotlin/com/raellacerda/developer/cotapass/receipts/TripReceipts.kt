@@ -124,6 +124,9 @@ private fun QuotaCard(summary: QuotaSummary, onDeclaration: () -> Unit) {
                 val date = summary.referenceDay?.let { " · ${formatTripDate(it)}" }.orEmpty()
                 Text(note + date, style = MaterialTheme.typography.bodySmall)
             }
+            summary.exchangeUpdatedAt?.let { updated ->
+                Text("Última atualização · $updated", style = MaterialTheme.typography.bodySmall)
+            }
             Text("Estimativa para bagagem acompanhada, com base na classificação informada.",
                 style = MaterialTheme.typography.bodySmall)
             summary.alert?.let { TripNotice(it, isError = true) }

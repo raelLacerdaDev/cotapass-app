@@ -8,6 +8,8 @@ struct SettingsView: View {
 
     @Environment(\.colorScheme) private var scheme
     @State private var state: SettingsState?
+    @State private var requestedDay: Int64?
+    @State private var pickingDate = false
 
     var body: some View {
         ScrollView {
@@ -26,7 +28,7 @@ struct SettingsView: View {
                         if let message = state.writeError {
                             NightSkyNotice(message: message, isError: true)
                         }
-                        controls(state.preferences)
+                        controls(state)
                             .disabled(state.isUpdating)
                     }
                 } else {
@@ -39,6 +41,16 @@ struct SettingsView: View {
         .background(NightSky(scheme).background.ignoresSafeArea())
         .toolbarVisibility(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $pickingDate) {
+            TripDatePicker(
+                title: "Data da consulta",
+                initialDate: TripDates.date(requestedDay ?? model.ptaxTodayEpochDay()),
+                onCancel: { pickingDate = false }
+            ) { day in
+                requestedDay = day
+                pickingDate = false
+            }
+        }
         .task {
             for await value in model.state {
                 state = value
@@ -46,8 +58,9 @@ struct SettingsView: View {
         }
     }
 
-    private func controls(_ preferences: AppPreferences) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private func controls(_ state: SettingsState) -> some View {
+        let preferences = state.preferences
+        return VStack(alignment: .leading, spacing: 14) {
             Text("Tema")
             Picker("Tema", selection: Binding(
                 get: { preferences.theme },
@@ -78,10 +91,39 @@ struct SettingsView: View {
             Button("Moeda e PTAX", action: onExchange)
                 .buttonStyle(.bordered)
             Text("Moeda de exibição · \(preferences.displayCurrency.code)")
+            officialPtax(state)
             if let quote = preferences.manualPtax {
                 Text("US$ 1 = R$ \(quote.rateText) · Manual · \(TripDates.label(quote.referenceEpochDay))")
             } else {
                 Text("Cotação manual ainda não cadastrada.")
+            }
+        }
+    }
+
+    private func officialPtax(_ state: SettingsState) -> some View {
+        let refreshing = state.ptaxStatus == .refreshing
+        let day = requestedDay ?? model.ptaxTodayEpochDay()
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("PTAX oficial USD/BRL")
+                .font(NightSky.heading(22, relativeTo: .headline))
+                .accessibilityAddTraits(.isHeader)
+            if let quote = state.preferences.officialPtax {
+                Text("US$ 1 = R$ \(quote.rateText) · Banco Central do Brasil")
+                Text("Boletim de fechamento · \(TripDates.label(quote.referenceEpochDay))")
+                Text("Última atualização · \(quote.updatedAtText)")
+            } else {
+                Text("Nenhuma cotação oficial salva.")
+            }
+            Button("Data da consulta · \(TripDates.label(day))") { pickingDate = true }
+                .buttonStyle(.bordered)
+                .disabled(refreshing)
+            Button(refreshing ? "Consultando PTAX…" : "Atualizar PTAX") {
+                model.refreshPtax(requestedEpochDay: day)
+            }
+            .buttonStyle(NightSkyButtonStyle(theme: NightSky(scheme)))
+            .disabled(refreshing)
+            if let message = state.ptaxMessage {
+                NightSkyNotice(message: message, isError: state.ptaxStatus.isError)
             }
         }
     }

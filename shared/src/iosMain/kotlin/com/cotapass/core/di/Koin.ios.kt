@@ -8,6 +8,8 @@ import com.cotapass.core.platform.ReceiptPhotoDirectory
 import com.cotapass.core.platform.ReceiptPhotoStorage
 import com.cotapass.feature.receipts.data.VisionReceiptScanner
 import com.cotapass.feature.receipts.domain.ReceiptScanner
+import com.cotapass.feature.settings.data.ptaxHttpClient
+import io.ktor.client.engine.darwin.Darwin
 import okio.Path.Companion.toPath
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -23,6 +25,7 @@ object IosBootstrap {
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun platformModule(): Module = module {
+    single { ptaxHttpClient(Darwin) }
     single<ReceiptScanner> { VisionReceiptScanner() }
     single {
         val directory = ReceiptPhotoDirectory()

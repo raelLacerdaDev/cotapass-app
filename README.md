@@ -8,7 +8,7 @@ Cadastre viagens por destino e período, busque por título ou destino, abra uma
 
 ## Ajustes
 
-Escolha o tema, a modalidade padrão de novas viagens e a moeda de exibição. A cotação manual em reais guarda o dia de referência. Você também pode informar uma taxa em euros por dólar e controlar o alerta de 80% da cota. Os ajustes ficam disponíveis offline.
+Escolha o tema, a modalidade padrão de novas viagens e a moeda de exibição. Consulte a PTAX oficial USD/BRL do Banco Central, com data do boletim e última atualização. O app mantém o último fechamento salvo para uso offline e usa a cotação manual quando o cache está vazio. Você também pode informar uma taxa em euros por dólar e controlar o alerta de 80% da cota. [Como funciona a consulta](docs/11-ptax-oficial.md)
 
 ## Adicionar Nota
 

@@ -17,6 +17,7 @@ import com.cotapass.feature.receipts.ui.buildQuotaSummary
 import com.cotapass.feature.settings.domain.AppPreferences
 import com.cotapass.feature.settings.domain.DisplayCurrency
 import com.cotapass.feature.settings.domain.ManualPtaxQuote
+import com.cotapass.feature.settings.domain.OfficialPtaxQuote
 import com.cotapass.feature.trips.domain.TravelMode
 import com.cotapass.feature.trips.domain.calculateTripQuota
 import com.cotapass.feature.trips.domain.convertUsdCents
@@ -78,7 +79,14 @@ class TripSummaryTest {
         assertNotNull(summary.alert)
         assertNull(buildQuotaSummary(TravelMode.AIR, receipts, brl.copy(quotaAlertEnabled = false)).alert)
 
-        val eur = brl.copy(displayCurrency = DisplayCurrency.EUR)
+        val official = brl.copy(officialPtax = OfficialPtaxQuote(55_430, 20_010, 20_011 * 86_400_000L))
+        val officialSummary = buildQuotaSummary(TravelMode.AIR, receipts, official)
+        assertEquals("R$ 4.434,40", officialSummary.amounts[2].converted)
+        assertEquals("US$ 800,00", officialSummary.amounts[2].usd)
+        assertEquals(20_010L, officialSummary.referenceDay)
+        assertNotNull(officialSummary.exchangeUpdatedAt)
+
+        val eur = official.copy(displayCurrency = DisplayCurrency.EUR)
         val missing = buildQuotaSummary(TravelMode.AIR, receipts, eur)
         assertNull(missing.amounts[2].converted)
         assertNotNull(missing.exchangeNote)

@@ -29,6 +29,7 @@ internal class DataStoreSettingsRepository(
             manualPtax = if (rate != null && rate > 0 && day != null) ManualPtaxQuote(rate, day) else null,
             quotaAlertEnabled = saved[QUOTA_ALERT] ?: true,
             eurPerUsdTimesTenThousand = saved[EUR_RATE]?.takeIf { it > 0 },
+            officialPtax = saved.officialPtaxQuote(),
         )
     }
 

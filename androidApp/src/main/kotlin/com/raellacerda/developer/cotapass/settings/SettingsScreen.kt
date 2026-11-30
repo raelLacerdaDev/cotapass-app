@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -28,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cotapass.feature.settings.domain.AppTheme
 import com.cotapass.feature.settings.domain.DefaultEntryMode
+import com.cotapass.feature.settings.ui.PtaxRefreshStatus
+import com.cotapass.feature.settings.ui.SettingsState
 import com.cotapass.feature.settings.ui.SettingsViewModel
+import com.raellacerda.developer.cotapass.trips.PickTripDate
 import com.raellacerda.developer.cotapass.trips.TripNotice
 import com.raellacerda.developer.cotapass.trips.formatTripDate
 
@@ -91,6 +99,7 @@ internal fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit, onExch
                         Text("Moeda e PTAX")
                     }
                     Text("Moeda de exibição · ${preferences.displayCurrency.code}")
+                    OfficialPtaxSettings(state, model)
                     val quote = preferences.manualPtax
                     if (quote == null) {
                         Text("Cotação manual ainda não cadastrada.")
@@ -100,5 +109,44 @@ internal fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit, onExch
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OfficialPtaxSettings(state: SettingsState, model: SettingsViewModel) {
+    var requestedDay by rememberSaveable { mutableLongStateOf(model.ptaxTodayEpochDay()) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    val refreshing = state.ptaxStatus == PtaxRefreshStatus.REFRESHING
+
+    Text("PTAX oficial USD/BRL", style = MaterialTheme.typography.titleMedium)
+    val quote = state.preferences.officialPtax
+    if (quote == null) {
+        Text("Nenhuma cotação oficial salva.")
+    } else {
+        Text("US$ 1 = R$ ${quote.rateText} · Banco Central do Brasil")
+        Text("Boletim de fechamento · ${formatTripDate(quote.referenceEpochDay)}")
+        Text("Última atualização · ${quote.updatedAtText}")
+    }
+    OutlinedButton(
+        onClick = { pickingDate = true },
+        enabled = !refreshing,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Data da consulta · ${formatTripDate(requestedDay)}") }
+    Button(
+        onClick = { model.refreshPtax(requestedDay) },
+        enabled = !refreshing,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(if (refreshing) "Consultando PTAX…" else "Atualizar PTAX") }
+    state.ptaxMessage?.let { TripNotice(it, isError = state.ptaxStatus.isError) }
+
+    if (pickingDate) {
+        PickTripDate(
+            initialDay = requestedDay,
+            onDismiss = { pickingDate = false },
+            onChoose = { day ->
+                requestedDay = day
+                pickingDate = false
+            },
+        )
     }
 }
