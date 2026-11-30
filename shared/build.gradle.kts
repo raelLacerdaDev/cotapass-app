@@ -40,6 +40,7 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.koin.android)
+            implementation(libs.mlkit.text.recognition)
         }
 
         iosTest.dependencies {

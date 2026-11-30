@@ -6,6 +6,8 @@ import com.cotapass.core.datastore.PreferencesPath
 import com.cotapass.core.datastore.preferencesFileName
 import com.cotapass.core.platform.ReceiptPhotoDirectory
 import com.cotapass.core.platform.ReceiptPhotoStorage
+import com.cotapass.feature.receipts.data.MlKitReceiptScanner
+import com.cotapass.feature.receipts.domain.ReceiptScanner
 import okio.Path.Companion.toPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -16,6 +18,7 @@ fun initKoinAndroid(context: Context) {
 }
 
 internal actual fun platformModule(): Module = module {
+    single<ReceiptScanner> { MlKitReceiptScanner() }
     single {
         val directory = ReceiptPhotoDirectory(androidContext())
         ReceiptPhotoStorage(directory::path)

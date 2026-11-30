@@ -1,3 +1,4 @@
+import AVFoundation
 import PhotosUI
 import Shared
 import SwiftUI
@@ -29,8 +30,16 @@ struct ReceiptScannerView: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var isImporting = false
     @State private var dateOpen = false
+    @State private var checkingCamera = false
+    @State private var showingCamera = false
+    @State private var cameraError: String?
+    @State private var showCameraSettings = false
+    @State private var capturedImage: UIImage?
     @State private var preview: UIImage?
     private var theme: NightSky { NightSky(scheme) }
+    private var canPick: Bool {
+        !isImporting && !checkingCamera && !showingCamera && state?.isBusy != true
+    }
 
     init(tripId: String, currency: String, onSaved: @escaping () -> Void) {
         self.onSaved = onSaved
@@ -47,7 +56,20 @@ struct ReceiptScannerView: View {
                     Text((state?.photoRevision ?? 0) == 0 ? "Selecionar foto" : "Trocar foto")
                 }
                 .buttonStyle(.bordered)
-                .disabled(isImporting || state?.isBusy == true)
+                .disabled(!canPick)
+                Button("Tirar foto") {
+                    cameraError = nil
+                    showCameraSettings = false
+                    checkingCamera = true
+                }
+                .buttonStyle(NightSkyTextButtonStyle())
+                .disabled(!canPick)
+                if let cameraError {
+                    NightSkyNotice(message: cameraError, isError: true)
+                    if showCameraSettings, let url = URL(string: UIApplication.openSettingsURLString) {
+                        Link("Abrir Ajustes do iOS", destination: url)
+                    }
+                }
                 if let preview {
                     Image(uiImage: preview)
                         .resizable()
@@ -55,10 +77,15 @@ struct ReceiptScannerView: View {
                         .frame(maxWidth: .infinity, maxHeight: 160)
                         .accessibilityLabel("Foto selecionada do comprovante")
                 }
-                if isImporting || state?.phase == .reading {
+                if isImporting {
                     ProgressView()
+                } else if state?.phase == .reading {
+                    ProgressView()
+                    Text("Lendo texto do recibo…")
+                    Button("Cancelar leitura") { send(ReceiptScannerEventCancelReading.shared) }
+                        .buttonStyle(NightSkyTextButtonStyle())
                 } else if let state, state.canReview {
-                    Text("Leitura simulada. Confira os dados antes de salvar.")
+                    Text("Confira os dados do recibo antes de salvar.")
                     fields(state).disabled(state.isBusy)
                 }
                 if let message = state?.error {
@@ -94,6 +121,7 @@ struct ReceiptScannerView: View {
         .task(id: pickerItem) {
             guard let item = pickerItem else { return }
             isImporting = true
+            cameraError = nil
             defer {
                 if pickerItem == item {
                     isImporting = false
@@ -115,6 +143,25 @@ struct ReceiptScannerView: View {
                 if !Task.isCancelled { preview = image }
             }
         }
+        .task(id: checkingCamera) {
+            guard checkingCamera else { return }
+            await prepareCamera()
+        }
+        .fullScreenCover(isPresented: $showingCamera, onDismiss: importCapture) {
+            ReceiptCamera(
+                onComplete: { image in
+                    capturedImage = image
+                    isImporting = true
+                    showingCamera = false
+                },
+                onCancel: { showingCamera = false },
+                onFailure: {
+                    showingCamera = false
+                    send(ReceiptScannerEventImportFailed.shared)
+                }
+            )
+            .ignoresSafeArea()
+        }
         .sheet(isPresented: $dateOpen) {
             TripDatePicker(
                 title: "Data da compra",
@@ -125,6 +172,41 @@ struct ReceiptScannerView: View {
                 dateOpen = false
             }
         }
+    }
+
+    private func prepareCamera() async {
+        defer { checkingCamera = false }
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+            cameraError = "Câmera indisponível neste dispositivo. Selecione uma foto."
+            return
+        }
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        let allowed = if status == .notDetermined {
+            await AVCaptureDevice.requestAccess(for: .video)
+        } else {
+            status == .authorized
+        }
+        guard !Task.isCancelled else { return }
+        if allowed {
+            showingCamera = true
+        } else {
+            showCameraSettings = status != .restricted
+            cameraError = status == .restricted
+                ? "O acesso à câmera está restrito neste dispositivo. Selecione uma foto."
+                : "O acesso à câmera está desativado. Permita nos Ajustes do iOS ou selecione uma foto."
+        }
+    }
+
+    private func importCapture() {
+        guard let image = capturedImage else { return }
+        capturedImage = nil
+        defer { isImporting = false }
+        guard let data = encodeReceiptCapture(image) else {
+            send(ReceiptScannerEventImportFailed.shared)
+            return
+        }
+        IosReceiptPhotos.shared.select(model: scope.scanner, data: data)
+        state = scope.scanner.state.value
     }
 
     private func fields(_ state: ReceiptScannerState) -> some View {

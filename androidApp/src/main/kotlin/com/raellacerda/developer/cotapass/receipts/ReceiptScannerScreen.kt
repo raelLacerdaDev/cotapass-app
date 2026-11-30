@@ -1,5 +1,6 @@
 package com.raellacerda.developer.cotapass.receipts
 
+import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -35,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -54,18 +56,40 @@ import com.raellacerda.developer.cotapass.trips.TripNotice
 import com.raellacerda.developer.cotapass.trips.formatTripDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+
+private data class PhotoImport(val uri: Uri, val captureName: String? = null)
 
 @Composable
 internal fun ReceiptScannerScreen(model: ReceiptScannerViewModel, onClose: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
-    val resolver = LocalContext.current.contentResolver
-    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    val context = LocalContext.current
+    val resolver = context.contentResolver
+    var photoImport by remember { mutableStateOf<PhotoImport?>(null) }
+    var pendingCapture by rememberSaveable { mutableStateOf<String?>(null) }
+    var cameraError by rememberSaveable { mutableStateOf<String?>(null) }
     var dateOpen by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) pickedUri = uri
+        if (uri != null) {
+            cameraError = null
+            photoImport = PhotoImport(uri)
+        }
     }
+    val camera = rememberLauncherForActivityResult(CaptureReceiptPhoto()) { success ->
+        val name = pendingCapture
+        pendingCapture = null
+        if (name != null) {
+            if (success) {
+                val file = context.cacheDir.resolve("receipt-camera").resolve(name)
+                photoImport = PhotoImport(context.receiptCaptureUri(file), name)
+            } else {
+                context.removeReceiptCapture(name)
+            }
+        }
+    }
+    val canPick = !state.isBusy && photoImport == null && pendingCapture == null
     val preview by produceState<Bitmap?>(null, model, state.photoRevision) {
         val bytes = model.photoBytes()
         value = bytes?.let { withContext(Dispatchers.Default) { decodeReceiptPreview(it) } }
@@ -79,17 +103,21 @@ internal fun ReceiptScannerScreen(model: ReceiptScannerViewModel, onClose: () ->
             }
         }
     }
-    LaunchedEffect(pickedUri) {
-        val uri = pickedUri ?: return@LaunchedEffect
+    LaunchedEffect(photoImport) {
+        val selected = photoImport ?: return@LaunchedEffect
         val bytes = try {
-            withContext(Dispatchers.IO) { resolver.readReceiptImage(uri) }
+            withContext(Dispatchers.IO) { resolver.readReceiptImage(selected.uri) }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
             null
+        } finally {
+            selected.captureName?.let { name ->
+                withContext(NonCancellable + Dispatchers.IO) { context.removeReceiptCapture(name) }
+            }
         }
         model.onEvent(bytes?.let { ReceiptScannerEvent.PhotoSelected(it) } ?: ReceiptScannerEvent.ImportFailed)
-        pickedUri = null
+        photoImport = null
     }
 
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -102,11 +130,32 @@ internal fun ReceiptScannerScreen(model: ReceiptScannerViewModel, onClose: () ->
 
             OutlinedButton(
                 onClick = { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                enabled = !state.isBusy && pickedUri == null,
+                enabled = canPick,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (state.photoRevision == 0) "Selecionar foto" else "Trocar foto")
             }
+            OutlinedButton(
+                onClick = {
+                    cameraError = null
+                    try {
+                        val capture = context.newReceiptCapture()
+                        pendingCapture = capture.name
+                        camera.launch(context.receiptCaptureUri(capture))
+                    } catch (failure: Exception) {
+                        pendingCapture?.let { context.removeReceiptCapture(it) }
+                        pendingCapture = null
+                        cameraError = when (failure) {
+                            is ActivityNotFoundException -> "Nenhum app de câmera disponível. Selecione uma foto."
+                            is SecurityException -> "Não foi possível acessar a câmera. Selecione uma foto."
+                            else -> "Não foi possível iniciar a captura. Tente novamente ou selecione uma foto."
+                        }
+                    }
+                },
+                enabled = canPick,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Tirar foto") }
+            cameraError?.let { TripNotice(it, isError = true) }
             preview?.let { photo ->
                 Image(
                     bitmap = photo.asImageBitmap(),
@@ -116,9 +165,14 @@ internal fun ReceiptScannerScreen(model: ReceiptScannerViewModel, onClose: () ->
             }
 
             when {
-                pickedUri != null || state.phase == ScannerPhase.READING -> CircularProgressIndicator()
+                photoImport != null -> CircularProgressIndicator()
+                state.phase == ScannerPhase.READING -> {
+                    CircularProgressIndicator()
+                    Text("Lendo texto do recibo…")
+                    TextButton(onClick = { model.onEvent(ReceiptScannerEvent.CancelReading) }) { Text("Cancelar leitura") }
+                }
                 state.canReview -> {
-                    Text("Leitura simulada. Confira os dados antes de salvar.")
+                    Text("Confira os dados do recibo antes de salvar.")
                     ReceiptFields(state, model::onEvent, onDate = { dateOpen = true })
                 }
             }
@@ -126,7 +180,7 @@ internal fun ReceiptScannerScreen(model: ReceiptScannerViewModel, onClose: () ->
             if (state.canReview) {
                 Button(
                     onClick = { model.onEvent(ReceiptScannerEvent.Save) },
-                    enabled = !state.isBusy && pickedUri == null,
+                    enabled = canPick,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (state.isBusy) "Salvando…" else "Salvar nota") }
             }

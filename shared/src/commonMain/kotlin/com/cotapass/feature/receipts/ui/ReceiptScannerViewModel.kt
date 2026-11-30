@@ -9,6 +9,8 @@ import com.cotapass.feature.receipts.domain.ReceiptCurrency
 import com.cotapass.feature.receipts.domain.ReceiptRepository
 import com.cotapass.feature.receipts.domain.ReceiptScanner
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +44,7 @@ data class ReceiptScannerState(
 sealed interface ReceiptScannerEvent {
     data class PhotoSelected(val bytes: ByteArray) : ReceiptScannerEvent
     data object ImportFailed : ReceiptScannerEvent
+    data object CancelReading : ReceiptScannerEvent
     data class MerchantChanged(val value: String) : ReceiptScannerEvent
     data class AmountChanged(val value: String) : ReceiptScannerEvent
     data class CurrencyChanged(val value: ReceiptCurrency) : ReceiptScannerEvent
@@ -72,11 +75,20 @@ class ReceiptScannerViewModel internal constructor(
     private val effectChannel = Channel<ReceiptScannerEffect>(Channel.BUFFERED)
     val effects: Flow<ReceiptScannerEffect> = effectChannel.receiveAsFlow()
     private var photo: ByteArray? = null
+    private var scanJob: Job? = null
 
     fun photoBytes(): ByteArray? = photo?.copyOf()
 
     fun onEvent(event: ReceiptScannerEvent) {
         val current = mutableState.value
+        if (event == ReceiptScannerEvent.CancelReading && current.phase == ScannerPhase.READING) {
+            scanJob?.cancel()
+            mutableState.value = current.copy(
+                phase = ScannerPhase.REVIEW,
+                error = "Leitura cancelada. Preencha os campos manualmente.",
+            )
+            return
+        }
         if (current.isBusy) return
         val draft = current.copy(error = null)
         if (event is ReceiptScannerEvent.PhotoSelected) {
@@ -95,6 +107,7 @@ class ReceiptScannerViewModel internal constructor(
             is ReceiptScannerEvent.CurrencyChanged -> draft.copy(currency = event.value, usdAmount = "")
             is ReceiptScannerEvent.UsdAmountChanged -> draft.copy(usdAmount = event.value)
             is ReceiptScannerEvent.ClassificationChanged -> draft.copy(classification = event.value)
+            ReceiptScannerEvent.CancelReading -> return
             is ReceiptScannerEvent.DateChanged -> draft.copy(purchaseDay = event.day)
             ReceiptScannerEvent.Save -> {
                 save(draft)
@@ -119,17 +132,27 @@ class ReceiptScannerViewModel internal constructor(
             classification = ReceiptClassification.QUOTA,
         )
         mutableState.value = reading
-        viewModelScope.launch {
+        scanJob = viewModelScope.launch {
             try {
                 val suggestion = scanner.scan(selected, reading.currency)
+                ensureActive()
+                val message = when {
+                    suggestion.merchantName.isBlank() && suggestion.originalAmountText.isBlank() ->
+                        "Não foi possível sugerir os dados da nota. Preencha os campos manualmente."
+                    suggestion.merchantName.isBlank() || suggestion.originalAmountText.isBlank() ->
+                        "Confira a sugestão e preencha os campos que faltam."
+                    else -> null
+                }
                 mutableState.value = reading.copy(
                     phase = ScannerPhase.REVIEW,
                     merchant = suggestion.merchantName,
                     originalAmount = suggestion.originalAmountText,
+                    error = message,
                 )
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
+                ensureActive()
                 mutableState.value = reading.copy(
                     phase = ScannerPhase.REVIEW,
                     error = "A leitura da foto falhou. Preencha os campos manualmente.",

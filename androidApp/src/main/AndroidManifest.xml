@@ -18,6 +18,15 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/declaration_share_paths" />
         </provider>
+        <provider
+            android:name=".receipts.ReceiptCameraFileProvider"
+            android:authorities="${applicationId}.receipt-camera"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/receipt_camera_paths" />
+        </provider>
         <activity
             android:exported="true"
             android:name=".MainActivity">

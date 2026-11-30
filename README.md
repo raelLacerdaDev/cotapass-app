@@ -12,7 +12,7 @@ Escolha o tema, a modalidade padrão de novas viagens e a moeda de exibição. A
 
 ## Adicionar Nota
 
-Abra uma viagem, selecione uma foto do comprovante e revise estabelecimento, valores, data e classificação antes de salvar. Nesta fase, a leitura é simulada. A foto fica no armazenamento local do aplicativo.
+Abra uma viagem e fotografe o recibo ou selecione uma imagem da galeria. O OCR no dispositivo sugere o estabelecimento e o total. Revise valores, data e classificação antes de salvar. Se a leitura falhar, os campos continuam disponíveis para preenchimento manual. A foto fica no armazenamento local do aplicativo. [Como o OCR funciona](docs/10-ocr-nativo.md)
 
 ## Minha viagem e resumo da cota
 
