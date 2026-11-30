@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+internal data class ReceiptQuotaTotal(val tripId: String, val cents: Double)
+
 @Dao
 internal interface ReceiptDao {
     @Insert
@@ -29,6 +31,9 @@ internal interface ReceiptDao {
 
     @Query("SELECT imagePath FROM receipts WHERE imagePath IS NOT NULL")
     suspend fun photoPaths(): List<String>
+
+    @Query("SELECT tripId, TOTAL(convertedAmountUsdCents) AS cents FROM receipts WHERE category = :category GROUP BY tripId")
+    fun observeQuotaTotals(category: ReceiptCategory): Flow<List<ReceiptQuotaTotal>>
 
     @Query("SELECT * FROM receipts WHERE tripId = :tripId ORDER BY purchasedOnEpochDay DESC, id DESC")
     fun observeByTripId(tripId: String): Flow<List<ReceiptEntity>>

@@ -6,6 +6,9 @@ struct DeclarationView: View {
     let preview: DeclarationPreview?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var detent: PresentationDetent = .fraction(0.68)
+    @State private var expanded = false
     @State private var isWorking = false
     @State private var error: String?
     @State private var shareFile: DeclarationFile?
@@ -14,12 +17,26 @@ struct DeclarationView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Resumo Declaração e-DBV")
-                    .font(NightSky.heading(30, relativeTo: .title))
-                    .accessibilityAddTraits(.isHeader)
                 if let preview {
-                    Text(verbatim: preview.text)
-                        .textSelection(.enabled)
+                    Text(preview.destination).font(NightSky.text(17).weight(.semibold))
+                    Text("Extrato local de apoio. A declaração é enviada pelo serviço da Receita Federal.")
+                        .foregroundStyle(theme.secondaryInk)
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(preview.totals, id: \.label) { amount in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(amount.label).font(.subheadline)
+                                Text([amount.usd, amount.converted].compactMap { $0 }.joined(separator: " · "))
+                                    .font(NightSky.text(17).weight(.semibold))
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(theme.field, in: RoundedRectangle(cornerRadius: 16))
+                    DisclosureGroup("Ver extrato completo", isExpanded: $expanded) {
+                        Text(verbatim: preview.text).textSelection(.enabled)
+                    }
                 } else {
                     NightSkyNotice(message: "Resumo indisponível.")
                 }
@@ -28,7 +45,8 @@ struct DeclarationView: View {
                 }
             }
             .font(NightSky.text())
-            .padding(24)
+            .nightSkyContent()
+            .padding(.vertical, 12)
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
@@ -37,15 +55,21 @@ struct DeclarationView: View {
                 Button("Compartilhar .txt", action: share)
                     .buttonStyle(NightSkyButtonStyle(theme: theme))
                     .disabled(preview == nil || isWorking)
-                Button("Fechar") { dismiss() }
-                    .disabled(isWorking)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 8)
             .background(theme.background)
         }
         .background(theme.background.ignoresSafeArea())
+        .sheetHeader("Resumo Declaração e-DBV", closeLabel: "Fechar", busy: isWorking, onClose: { dismiss() })
         .tint(theme.accent)
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.fraction(0.68), .large], selection: $detent)
+        .onChange(of: typeSize, initial: true) { _, size in
+            if size.isAccessibilitySize { detent = .large }
+        }
+        .onChange(of: expanded) { _, open in
+            if open { detent = .large }
+        }
         .interactiveDismissDisabled(isWorking)
         .sheet(item: $shareFile) { file in
             DeclarationShareSheet(file: file) { activityError in

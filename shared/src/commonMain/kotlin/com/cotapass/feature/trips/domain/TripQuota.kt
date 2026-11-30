@@ -15,6 +15,9 @@ internal data class TripQuota(
     val reachedAlert: Boolean get() = subjectToQuota >= limit * 4 / 5
 }
 
+internal val TravelMode.quotaLimitUsdCents: Long
+    get() = if (this == TravelMode.AIR) 100_000L else 50_000L
+
 internal fun calculateTripQuota(mode: TravelMode, receipts: List<Receipt>): TripQuota {
     var subjectToQuota = 0L
     var personalUse = 0L
@@ -25,8 +28,7 @@ internal fun calculateTripQuota(mode: TravelMode, receipts: List<Receipt>): Trip
             ReceiptClassification.PERSONAL_USE_EXEMPT -> personalUse = addCents(personalUse, cents)
         }
     }
-    val limit = if (mode == TravelMode.AIR) 100_000L else 50_000L
-    return TripQuota(limit, subjectToQuota, personalUse)
+    return TripQuota(mode.quotaLimitUsdCents, subjectToQuota, personalUse)
 }
 
 internal fun convertUsdCents(cents: Long, ratePerUsdTimesTenThousand: Long): Long {

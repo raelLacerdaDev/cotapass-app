@@ -11,6 +11,7 @@ struct NewTripView: View {
     let onCancel: () -> Void
     let onSaved: (String) -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var scope: TripsRouteScope
     @State private var state: NewTripState?
     @State private var dateField: TripDateField?
@@ -23,20 +24,24 @@ struct NewTripView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Nova viagem")
-                    .font(NightSky.heading(32, relativeTo: .title))
-                    .accessibilityAddTraits(.isHeader)
-                if let state {
-                    fields(state)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity)
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let state {
+                        fields(state)
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity)
+                    }
                 }
+                .nightSkyContent()
+                .padding(.vertical, 12)
             }
-            .padding(24)
+            .onChange(of: state?.error) { _, message in
+                if message != nil { scroll.scrollTo("trip-validation", anchor: .center) }
+            }
         }
         .background(theme.background.ignoresSafeArea())
+        .sheetHeader("Nova viagem", closeLabel: "Cancelar", busy: state?.isSaving == true, onClose: onCancel)
         .tint(theme.accent)
         .interactiveDismissDisabled(state?.isSaving == true)
         .task {
@@ -69,17 +74,19 @@ struct NewTripView: View {
 
     private func fields(_ state: NewTripState) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            Text("Título").font(.subheadline.weight(.semibold))
             TextField("Título", text: Binding(
                 get: { self.state?.title ?? "" },
                 set: { send(NewTripEventTitleChanged(value: $0)) }
-            ), prompt: Text("Título").foregroundStyle(theme.fieldPrompt))
+            ), prompt: Text("Ex.: Férias em família").foregroundStyle(theme.fieldPrompt))
             .textFieldStyle(.roundedBorder)
             .accessibilityIdentifier("trip-title")
 
+            Text("Destino").font(.subheadline.weight(.semibold))
             TextField("Destino", text: Binding(
                 get: { self.state?.destination ?? "" },
                 set: { send(NewTripEventDestinationChanged(value: $0)) }
-            ), prompt: Text("Destino").foregroundStyle(theme.fieldPrompt))
+            ), prompt: Text("Ex.: Miami, EUA").foregroundStyle(theme.fieldPrompt))
             .textFieldStyle(.roundedBorder)
             .accessibilityIdentifier("trip-destination")
 
@@ -92,7 +99,7 @@ struct NewTripView: View {
                     Text(mode.label).tag(mode)
                 }
             }
-            .pickerStyle(.segmented)
+            .modifier(NightSkyChoiceStyle(expandedType: typeSize.isAccessibilitySize))
 
             Text("Moeda da viagem")
             Picker("Moeda da viagem", selection: Binding(
@@ -103,7 +110,7 @@ struct NewTripView: View {
                     Text(currency.code).tag(currency)
                 }
             }
-            .pickerStyle(.segmented)
+            .modifier(NightSkyChoiceStyle(expandedType: typeSize.isAccessibilitySize))
 
             dateButton(.start, day: state.startsOnEpochDay)
             dateButton(.end, day: state.endsOnEpochDay)
@@ -112,14 +119,11 @@ struct NewTripView: View {
             }
 
             if let message = state.error {
-                NightSkyNotice(message: message, isError: true)
+                NightSkyNotice(message: message, isError: true).id("trip-validation")
             }
 
             Button(state.isSaving ? "Salvando…" : "Salvar viagem") { send(NewTripEventSave.shared) }
                 .buttonStyle(NightSkyButtonStyle(theme: theme))
-            Button("Cancelar", action: onCancel)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity)
         }
         .font(NightSky.text())
         .disabled(state.isSaving)

@@ -2,6 +2,7 @@ package com.cotapass.feature.receipts
 
 import androidx.room.Room
 import com.cotapass.core.database.AppDatabase
+import com.cotapass.core.database.ReceiptCategory
 import com.cotapass.core.database.getRoomDatabase
 import com.cotapass.core.platform.ReceiptPhotoStorage
 import com.cotapass.core.platform.ReceiptPhotos
@@ -49,7 +50,10 @@ class ReceiptRepositoryTest {
                 assertNull(receipts.readPhoto("another-trip", receipt.id))
                 assertFalse(receipts.delete("another-trip", receipt.id))
                 assertFalse(receipts.reclassify("another-trip", receipt.id, ReceiptClassification.PERSONAL_USE_EXEMPT))
+                val quotaTotals = database.receiptDao().observeQuotaTotals(ReceiptCategory.QUOTA)
+                assertEquals(receipt.convertedAmountUsdCents.toDouble(), quotaTotals.first().single().cents)
                 assertTrue(receipts.reclassify(trip.id, receipt.id, ReceiptClassification.PERSONAL_USE_EXEMPT))
+                assertTrue(quotaTotals.first().isEmpty())
                 val reclassified = receipts.observeByTrip(trip.id).first().single()
                 assertEquals(saved.copy(classification = ReceiptClassification.PERSONAL_USE_EXEMPT), reclassified)
 

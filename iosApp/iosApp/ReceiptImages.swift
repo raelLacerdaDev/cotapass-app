@@ -40,12 +40,12 @@ func loadReceiptImage(_ item: PhotosPickerItem) async throws -> Data {
     return data
 }
 
-func receiptThumbnail(_ data: Data) -> UIImage? {
+func receiptThumbnail(_ data: Data, maxSize: Int = 1_600) -> UIImage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
         kCGImageSourceCreateThumbnailWithTransform: true,
-        kCGImageSourceThumbnailMaxPixelSize: 1_600
+        kCGImageSourceThumbnailMaxPixelSize: maxSize
     ]
     return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
 }

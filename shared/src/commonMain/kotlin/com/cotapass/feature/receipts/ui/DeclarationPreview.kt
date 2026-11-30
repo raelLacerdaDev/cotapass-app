@@ -3,7 +3,7 @@ package com.cotapass.feature.receipts.ui
 import com.cotapass.feature.trips.ui.TripListItem
 import kotlin.time.Instant
 
-data class DeclarationPreview(val text: String)
+data class DeclarationPreview(val text: String, val destination: String = "", val totals: List<QuotaAmount> = emptyList())
 
 internal fun TripReceiptsState.buildDeclaration(trip: TripListItem): DeclarationPreview? {
     val summary = quota ?: return null
@@ -28,7 +28,9 @@ internal fun TripReceiptsState.buildDeclaration(trip: TripListItem): Declaration
             appendLine("- ${receipt.purchaseDay.isoDate()} | ${receipt.merchant.singleLine()} | ${receipt.amountLabel} | ${receipt.usdLabel} | ${receipt.classificationLabel}")
         }
     }
-    return DeclarationPreview(text)
+    return DeclarationPreview(text, trip.destination, summary.amounts.filter {
+        it.metric == QuotaMetric.USED || it.metric == QuotaMetric.PERSONAL || it.metric == QuotaMetric.TAX
+    })
 }
 
 private fun String.singleLine(): String = lineSequence().joinToString(" ") { it.trim() }

@@ -33,6 +33,7 @@ data class ReceiptListItem(
     val currencyCode: String,
 ) {
     val usdLabel: String get() = formatMoney("US$", usdCents, 2)
+    val editorialUsd: String get() = formatEditorialUsd(usdCents)
 }
 
 enum class ReceiptFilterMode(val label: String) {
@@ -122,6 +123,14 @@ class TripReceiptsViewModel internal constructor(
                 mutableState.update { it.copy(isLoading = false, loadError = "Não foi possível carregar as notas.") }
             }
         }
+    }
+
+    suspend fun readPreview(id: String): ByteArray? = try {
+        repository.readPhoto(tripId, id)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
     }
 
     fun search(value: String) {

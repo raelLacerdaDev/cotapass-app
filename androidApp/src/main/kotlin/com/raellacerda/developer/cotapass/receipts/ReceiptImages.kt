@@ -27,13 +27,13 @@ internal fun ContentResolver.readReceiptImage(uri: Uri): ByteArray? {
     return bytes
 }
 
-internal fun decodeReceiptPreview(bytes: ByteArray): Bitmap? = try {
+internal fun decodeReceiptPreview(bytes: ByteArray, maxSize: Int = 1600): Bitmap? = try {
     if (Build.VERSION.SDK_INT >= 28) {
         val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
         ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val longest = maxOf(info.size.width, info.size.height)
-            if (longest > 1600) {
-                decoder.setTargetSampleSize((longest - 1) / 1600 + 1)
+            if (longest > maxSize) {
+                decoder.setTargetSampleSize((longest - 1) / maxSize + 1)
             }
         }
     } else {
@@ -43,7 +43,7 @@ internal fun decodeReceiptPreview(bytes: ByteArray): Bitmap? = try {
             null
         } else {
             var sample = 1
-            while (maxOf(options.outWidth, options.outHeight) / sample > 1600) sample *= 2
+            while (maxOf(options.outWidth, options.outHeight) / sample > maxSize) sample *= 2
             options.inJustDecodeBounds = false
             options.inSampleSize = sample
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)

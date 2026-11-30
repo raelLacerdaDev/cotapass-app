@@ -1,15 +1,12 @@
 package com.raellacerda.developer.cotapass.trips
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -18,7 +15,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -53,82 +49,79 @@ internal fun NewTripDialog(model: NewTripViewModel, onCancel: () -> Unit, onSave
         }
     }
 
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Nova viagem", style = MaterialTheme.typography.headlineMedium)
-            OutlinedTextField(
-                value = state.title,
-                onValueChange = { model.onEvent(NewTripEvent.TitleChanged(it)) },
-                label = { Text("Título") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.isSaving,
-            )
-            OutlinedTextField(
-                value = state.destination,
-                onValueChange = { model.onEvent(NewTripEvent.DestinationChanged(it)) },
-                label = { Text("Destino") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.isSaving,
-            )
-            Text("Via de entrada", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TripEntryMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = state.entryMode == mode,
-                        onClick = { model.onEvent(NewTripEvent.EntryModeChanged(mode)) },
-                        label = { Text(mode.label) },
-                        enabled = !state.isSaving,
-                    )
-                }
-            }
-            Text("Moeda da viagem", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                TripCurrency.entries.forEach { currency ->
-                    FilterChip(
-                        selected = state.currency == currency,
-                        onClick = { model.onEvent(NewTripEvent.CurrencyChanged(currency)) },
-                        label = { Text(currency.code) },
-                        enabled = !state.isSaving,
-                    )
-                }
-            }
-            OutlinedButton(
-                onClick = { dateField = DateField.START },
-                enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val date = state.startsOnEpochDay?.let(::formatTripDate)
-                Text(if (date == null) "Selecionar início" else "Início · $date")
-            }
-            OutlinedButton(
-                onClick = { dateField = DateField.END },
-                enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val date = state.endsOnEpochDay?.let(::formatTripDate)
-                Text(if (date == null) "Selecionar fim (opcional)" else "Fim · $date")
-            }
-            if (state.endsOnEpochDay != null) {
-                TextButton(
-                    onClick = { model.onEvent(NewTripEvent.EndDateChanged(null)) },
+    NightSkySheet("Nova viagem", "Cancelar", onCancel, state.isSaving) {
+        Text("Informe o título, o destino e a data de início.", style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = state.title,
+            onValueChange = { model.onEvent(NewTripEvent.TitleChanged(it)) },
+            label = { Text("Título") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isSaving,
+        )
+        OutlinedTextField(
+            value = state.destination,
+            onValueChange = { model.onEvent(NewTripEvent.DestinationChanged(it)) },
+            label = { Text("Destino") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isSaving,
+        )
+        Text("Via de entrada", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TripEntryMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = state.entryMode == mode,
+                    onClick = { model.onEvent(NewTripEvent.EntryModeChanged(mode)) },
+                    label = { Text(mode.label) },
                     enabled = !state.isSaving,
-                ) { Text("Remover data final") }
-            }
-            state.error?.let { TripNotice(it, isError = true) }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onCancel, enabled = !state.isSaving) { Text("Cancelar") }
-                Button(
-                    onClick = { model.onEvent(NewTripEvent.Save) },
-                    enabled = !state.isSaving,
-                ) { Text(if (state.isSaving) "Salvando…" else "Salvar viagem") }
+                )
             }
         }
+        Text("Moeda da viagem", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            TripCurrency.entries.forEach { currency ->
+                FilterChip(
+                    selected = state.currency == currency,
+                    onClick = { model.onEvent(NewTripEvent.CurrencyChanged(currency)) },
+                    label = { Text(currency.code) },
+                    enabled = !state.isSaving,
+                )
+            }
+        }
+        OutlinedButton(
+            onClick = { dateField = DateField.START },
+            enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            val date = state.startsOnEpochDay?.let(::formatTripDate)
+            Text(if (date == null) "Selecionar início" else "Início · $date")
+        }
+        OutlinedButton(
+            onClick = { dateField = DateField.END },
+            enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            val date = state.endsOnEpochDay?.let(::formatTripDate)
+            Text(if (date == null) "Selecionar fim (opcional)" else "Fim · $date")
+        }
+        if (state.endsOnEpochDay != null) {
+            TextButton(
+                onClick = { model.onEvent(NewTripEvent.EndDateChanged(null)) },
+                enabled = !state.isSaving,
+            ) { Text("Remover data final") }
+        }
+        state.error?.let { message ->
+            val request = remember { BringIntoViewRequester() }
+            Box(Modifier.bringIntoViewRequester(request)) { TripNotice(message, isError = true) }
+            LaunchedEffect(message) { request.bringIntoView() }
+        }
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { model.onEvent(NewTripEvent.Save) },
+            enabled = !state.isSaving,
+        ) { Text(if (state.isSaving) "Salvando…" else "Salvar viagem") }
     }
 
     dateField?.let { field ->

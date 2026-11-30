@@ -14,11 +14,18 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Ajustes")
-                    .font(NightSky.heading(36, relativeTo: .largeTitle))
-                    .accessibilityAddTraits(.isHeader)
-
-                Button("Guia Alfandegário", action: onGuide).buttonStyle(.bordered)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Ajustes")
+                        .font(NightSky.heading(26, relativeTo: .title))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Preferências de câmbio, aparência e cotas")
+                        .font(NightSky.text(11.5, relativeTo: .caption))
+                        .foregroundStyle(theme.secondaryInk)
+                }
+                NightSkyDivider()
+                    .stroke(theme.accent.opacity(0.30), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+                    .frame(height: 14).padding(.horizontal, 4)
+                    .accessibilityHidden(true)
 
                 if let state, !state.isLoading {
                     if let message = state.loadError {
@@ -36,11 +43,11 @@ struct SettingsView: View {
                 }
             }
             .font(NightSky.text())
-            .padding(24)
+            .nightSkyContent()
+            .padding(.vertical, 12)
         }
         .background(NightSky(scheme).background.ignoresSafeArea())
-        .toolbarVisibility(.visible, for: .navigationBar)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .sheet(isPresented: $pickingDate) {
             TripDatePicker(
                 title: "Data da consulta",
@@ -58,46 +65,134 @@ struct SettingsView: View {
         }
     }
 
+    private var theme: NightSky { NightSky(scheme) }
+
     private func controls(_ state: SettingsState) -> some View {
         let preferences = state.preferences
-        return VStack(alignment: .leading, spacing: 14) {
-            Text("Tema")
-            Picker("Tema", selection: Binding(
-                get: { preferences.theme },
-                set: { model.setTheme(theme: $0) }
-            )) {
-                ForEach(AppTheme.allCases, id: \.name) { theme in
-                    Text(theme.label).tag(theme)
+        let dark = scheme == .dark
+        let quote = preferences.officialPtax?.rateText ?? preferences.manualPtax?.rateText
+        return VStack(alignment: .leading, spacing: 16) {
+            settingsSection("MOEDA & CÂMBIO") {
+                settingsLink("Moeda Padrão & PTAX",
+                             detail: preferences.displayCurrency.code + (quote.map { " • PTAX R$ \($0)" } ?? ""),
+                             icon: "globe", ink: theme.accent, action: onExchange)
+                    .accessibilityLabel("Moeda e PTAX")
+            }
+            settingsSection("APARÊNCIA") {
+                settingsRow("Modo Escuro", detail: dark ? "Tema escuro ativo" : "Tema claro ativo",
+                            icon: dark ? "moon" : "sun.max", ink: theme.accent) {
+                    Toggle("Modo Escuro", isOn: Binding(
+                        get: { dark }, set: { model.setTheme(theme: $0 ? .dark : .light) }
+                    ))
+                    .toggleStyle(NightSkyToggleStyle(theme: theme))
                 }
             }
-            .pickerStyle(.segmented)
-
-            Text("Modalidade padrão de Nova Viagem")
-            Picker("Modalidade padrão de Nova Viagem", selection: Binding(
-                get: { preferences.defaultEntryMode },
-                set: { model.setDefaultEntryMode(mode: $0) }
-            )) {
-                ForEach(DefaultEntryMode.allCases, id: \.name) { mode in
-                    Text(mode.label).tag(mode)
+            settingsSection("PADRÕES DE VIAGEM & ALERTAS") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Modalidade Padrão (Nova Viagem)")
+                        .font(NightSky.text(13).weight(.semibold))
+                    Text("Limite pré-selecionado ao criar viagem")
+                        .font(NightSky.text(11, relativeTo: .caption))
+                        .foregroundStyle(theme.secondaryInk)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { travelModes(preferences) }
+                        VStack(spacing: 4) { travelModes(preferences) }
+                    }
+                    .padding(4)
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: 16))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                Divider()
+                settingsRow("Alertas de Cota (80%)", detail: "Aviso preventivo visível no Resumo",
+                            icon: "exclamationmark.triangle", ink: dark ? Color(red: 0.90, green: 0.76, blue: 0.48) : Color(red: 0.54, green: 0.35, blue: 0.07)) {
+                    Toggle("Alerta aos 80% da cota", isOn: Binding(
+                        get: { preferences.quotaAlertEnabled },
+                        set: { model.setQuotaAlertEnabled(enabled: $0) }
+                    ))
+                    .toggleStyle(NightSkyToggleStyle(theme: theme))
                 }
             }
-            .pickerStyle(.segmented)
-
-            Toggle("Alerta aos 80% da cota", isOn: Binding(
-                get: { preferences.quotaAlertEnabled },
-                set: { model.setQuotaAlertEnabled(enabled: $0) }
-            ))
-
-            Button("Moeda e PTAX", action: onExchange)
-                .buttonStyle(.bordered)
-            Text("Moeda de exibição · \(preferences.displayCurrency.code)")
-            officialPtax(state)
-            if let quote = preferences.manualPtax {
-                Text("US$ 1 = R$ \(quote.rateText) · Manual · \(TripDates.label(quote.referenceEpochDay))")
-            } else {
-                Text("Cotação manual ainda não cadastrada.")
+            settingsSection("ALFÂNDEGA & RECEITA FEDERAL") {
+                settingsLink("Guia e Regras da Alfândega", detail: "Cotas, itens pessoais, recibos e e-DBV",
+                             icon: "book", ink: theme.warningInk, action: onGuide)
+                    .accessibilityLabel("Guia Alfandegário")
+            }
+            DisclosureGroup("Ver PTAX oficial") { officialPtax(state).padding(.vertical, 6) }
+                .font(NightSky.text(12))
+            if preferences.theme != .system {
+                Button("Usar tema do sistema") { model.setTheme(theme: .system) }
+                    .buttonStyle(NightSkyTextButtonStyle())
+                    .font(NightSky.text(12))
             }
         }
+    }
+
+    private func travelModes(_ preferences: AppPreferences) -> some View {
+        ForEach(DefaultEntryMode.allCases, id: \.name) { mode in
+            let selected = preferences.defaultEntryMode == mode
+            Button { model.setDefaultEntryMode(mode: mode) } label: {
+                Label(mode == .air ? "Aérea (US$ 1.000)" : "Terrestre (US$ 500)",
+                      systemImage: mode == .air ? "airplane" : "truck.box")
+                    .font(NightSky.text(10.5, relativeTo: .caption).weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .padding(.horizontal, 3)
+                    .foregroundStyle(selected ? theme.accent : theme.secondaryInk)
+                    .background(selected ? theme.accent.opacity(0.17) : .clear, in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+    }
+
+    private func settingsSection<SectionContent: View>(_ title: String, @ViewBuilder content: () -> SectionContent) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(NightSky.text(10.5, relativeTo: .caption).weight(.semibold))
+                .tracking(0.45)
+                .foregroundStyle(theme.secondaryInk)
+                .padding(.leading, 4)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0, content: content)
+                .background(theme.field, in: RoundedRectangle(cornerRadius: 16))
+                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(theme.border).allowsHitTesting(false) }
+        }
+    }
+
+    private func settingsLink(_ title: String, detail: String, icon: String, ink: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            settingsRow(title, detail: detail, icon: icon, ink: ink) {
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(theme.secondaryInk)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(detail)
+    }
+
+    private func settingsRow<Trailing: View>(_ title: String, detail: String, icon: String, ink: Color,
+                                              @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 16))
+                .foregroundStyle(ink)
+                .frame(width: 36, height: 36)
+                .background(ink.opacity(0.15), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(NightSky.text(13).weight(.semibold))
+                    .foregroundStyle(theme.quotaInk)
+                Text(detail).font(NightSky.text(11, relativeTo: .caption))
+                    .foregroundStyle(icon == "globe" ? theme.accent : theme.secondaryInk)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing()
+        }
+        .padding(14)
+        .contentShape(Rectangle())
     }
 
     private func officialPtax(_ state: SettingsState) -> some View {

@@ -5,10 +5,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.raellacerda.developer.cotapass.trips.NightSkySheet
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +37,7 @@ import kotlinx.coroutines.withContext
 
 class DeclarationFileProvider : FileProvider()
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeclarationDialog(preview: DeclarationPreview?, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -42,46 +46,51 @@ internal fun DeclarationDialog(preview: DeclarationPreview?, onClose: () -> Unit
     var working by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = { if (!working) onClose() },
-        title = { Text("Resumo Declaração e-DBV") },
-        text = {
-            Column(
-                Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(preview?.text ?: "Resumo indisponível.")
-                TextButton(onClick = {
-                    try {
-                        uriHandler.openUri(CustomsGuide.declarationServiceUrl)
-                    } catch (_: IllegalArgumentException) {
-                        error = "Não foi possível abrir o serviço da Receita Federal."
-                    }
-                }, enabled = !working) { Text("Serviço oficial da Receita Federal") }
-                error?.let { TripNotice(it, isError = true) }
-            }
-        },
-        confirmButton = {
-            Button(enabled = preview != null && !working, onClick = {
-                val text = requireNotNull(preview).text
-                working = true
-                error = null
-                scope.launch {
-                    try {
-                        val intent = withContext(Dispatchers.IO) { declarationShareIntent(context, text) }
-                        context.startActivity(Intent.createChooser(intent, "Compartilhar extrato"))
-                    } catch (failure: CancellationException) {
-                        throw failure
-                    } catch (_: Exception) {
-                        error = "Não foi possível compartilhar o extrato. Tente novamente."
-                    } finally {
-                        working = false
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    NightSkySheet("Resumo Declaração e-DBV", "Fechar", onClose, working) {
+        if (preview == null) {
+            TripNotice("Resumo indisponível.")
+        } else {
+            Text(preview.destination, style = MaterialTheme.typography.titleMedium)
+            Text("Extrato local de apoio. A declaração é enviada pelo serviço da Receita Federal.")
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    preview.totals.forEach { amount ->
+                        Text(amount.label, style = MaterialTheme.typography.labelLarge)
+                        Text(listOfNotNull(amount.usd, amount.converted).joinToString(" · "),
+                            style = MaterialTheme.typography.titleMedium)
                     }
                 }
-            }) { Text("Compartilhar .txt") }
-        },
-        dismissButton = { TextButton(onClick = onClose, enabled = !working) { Text("Fechar") } },
-    )
+            }
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ocultar extrato completo" else "Ver extrato completo") }
+            if (expanded) Text(preview.text)
+        }
+        TextButton(onClick = {
+            try {
+                uriHandler.openUri(CustomsGuide.declarationServiceUrl)
+            } catch (_: IllegalArgumentException) {
+                error = "Não foi possível abrir o serviço da Receita Federal."
+            }
+        }, enabled = !working) { Text("Serviço oficial da Receita Federal") }
+        error?.let { TripNotice(it, isError = true) }
+        Button(modifier = Modifier.fillMaxWidth(), enabled = preview != null && !working, onClick = {
+            val text = requireNotNull(preview).text
+            working = true
+            error = null
+            scope.launch {
+                try {
+                    val intent = withContext(Dispatchers.IO) { declarationShareIntent(context, text) }
+                    context.startActivity(Intent.createChooser(intent, "Compartilhar extrato"))
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (_: Exception) {
+                    error = "Não foi possível compartilhar o extrato. Tente novamente."
+                } finally {
+                    working = false
+                }
+            }
+        }) { Text("Compartilhar .txt") }
+    }
 }
 
 private fun declarationShareIntent(context: Context, text: String): Intent {

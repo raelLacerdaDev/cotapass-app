@@ -2,21 +2,23 @@ import Shared
 import SwiftUI
 
 private enum TripsRoute: Hashable {
+    case emptySummary
     case selected(String)
     case scanReceipt(tripId: String, currency: String)
-    case receiptDetail(tripId: String, receiptId: String, mode: TripEntryMode)
+    case receiptDetail(tripId: String, receiptId: String, mode: TripEntryMode, deleting: Bool)
     case settings
-    case customsGuide
 }
 
 private enum TripsSheet: Identifiable {
     case newTrip(TripEntryMode)
     case currency
+    case guide
 
     var id: String {
         switch self {
         case .newTrip: return "newTrip"
         case .currency: return "currency"
+        case .guide: return "guide"
         }
     }
 }
@@ -26,9 +28,23 @@ private final class TripsRouter: ObservableObject {
     @Published var path: [TripsRoute] = []
     @Published var sheet: TripsSheet?
     private var createdTripId: String?
+    private(set) var activeTripId: String?
+
+    func select(_ destination: MainDestination, trips: [TripListItem]) {
+        switch destination {
+        case .trips:
+            path.removeAll()
+        case .settings:
+            path = [.settings]
+        case .summary:
+            let selected = trips.first(where: { $0.id == activeTripId }) ?? trips.first
+            path = [selected.map { .selected($0.id) } ?? .emptySummary]
+        }
+    }
 
     func openTrip(_ id: String) {
-        path.append(.selected(id))
+        activeTripId = id
+        path = [.selected(id)]
     }
 
     func scanReceipt(tripId: String, currency: String) {
@@ -39,8 +55,8 @@ private final class TripsRouter: ObservableObject {
         if case .scanReceipt? = path.last { path.removeLast() }
     }
 
-    func openReceipt(tripId: String, receiptId: String, mode: TripEntryMode) {
-        path.append(.receiptDetail(tripId: tripId, receiptId: receiptId, mode: mode))
+    func openReceipt(tripId: String, receiptId: String, mode: TripEntryMode, deleting: Bool) {
+        path.append(.receiptDetail(tripId: tripId, receiptId: receiptId, mode: mode, deleting: deleting))
     }
 
     func receiptDeleted() {
@@ -48,11 +64,7 @@ private final class TripsRouter: ObservableObject {
     }
 
     func openGuide() {
-        path.append(.customsGuide)
-    }
-
-    func openSettings() {
-        path.append(.settings)
+        sheet = .guide
     }
 
     func createTrip(entryMode: TripEntryMode) {
@@ -104,37 +116,57 @@ final class SettingsScope: ObservableObject {
 struct ContentView: View {
     @StateObject private var router = TripsRouter()
     @StateObject private var settings = SettingsScope()
+    @StateObject private var trips = TripsRouteScope()
+    @State private var tripsState: TripsListState?
     @State private var settingsState: SettingsState?
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationStack(path: $router.path) {
-            TripsView(
-                onCreate: createTrip,
-                onSettings: router.openSettings,
-                canCreate: settingsState?.isLoading == false,
-                onSelect: router.openTrip
-            )
+            primaryScreen(.trips) {
+                TripsView(
+                    model: trips.listModel,
+                    onCreate: createTrip,
+                    canCreate: settingsState?.isLoading == false,
+                    activeTripId: router.activeTripId,
+                    onSelect: router.openTrip
+                )
+            }
             .navigationDestination(for: TripsRoute.self) { route in
                 switch route {
+                case .emptySummary:
+                    primaryScreen(.summary) {
+                        EmptySummaryView {
+                            router.select(.trips, trips: tripsState?.trips ?? [])
+                        }
+                    }
                 case let .selected(id):
-                    SelectedTripView(
-                        id: id,
-                        onAddReceipt: { router.scanReceipt(tripId: id, currency: $0) },
-                        onOpenReceipt: { router.openReceipt(tripId: id, receiptId: $0, mode: $1) }
-                    )
+                    primaryScreen(.summary) {
+                        SelectedTripView(
+                            id: id,
+                            onSwitchTrip: { router.select(.trips, trips: tripsState?.trips ?? []) },
+                            onAddReceipt: { router.scanReceipt(tripId: id, currency: $0) },
+                            onOpenReceipt: { router.openReceipt(tripId: id, receiptId: $0, mode: $1, deleting: $2) }
+                        )
+                    }
                 case let .scanReceipt(tripId, currency):
-                    ReceiptScannerView(tripId: tripId, currency: currency, onSaved: router.receiptSaved)
-                case let .receiptDetail(tripId, receiptId, mode):
-                    ReceiptDetailView(tripId: tripId, receiptId: receiptId, mode: mode, onDeleted: router.receiptDeleted)
-                case .customsGuide:
-                    CustomsGuideView()
-                case .settings:
-                    SettingsView(
-                        model: settings.model,
-                        onExchange: router.editCurrency,
-                        onGuide: router.openGuide
+                    ReceiptScannerView(
+                        tripId: tripId, destination: tripsState?.trips.first { $0.id == tripId }?.destination,
+                        currency: currency, onSaved: router.receiptSaved
                     )
+                case let .receiptDetail(tripId, receiptId, mode, deleting):
+                    ReceiptDetailView(
+                        tripId: tripId, receiptId: receiptId, mode: mode,
+                        trip: tripsState?.trips.first { $0.id == tripId }, startDeleting: deleting, onDeleted: router.receiptDeleted
+                    )
+                case .settings:
+                    primaryScreen(.settings) {
+                        SettingsView(
+                            model: settings.model,
+                            onExchange: router.editCurrency,
+                            onGuide: router.openGuide
+                        )
+                    }
                 }
             }
         }
@@ -143,14 +175,39 @@ struct ContentView: View {
             switch sheet {
             case let .newTrip(entryMode):
                 NewTripView(entryMode: entryMode, onCancel: { router.sheet = nil }, onSaved: router.tripSaved)
+                    .presentationDragIndicator(.visible)
             case .currency:
                 CurrencySettingsView(onClose: { router.sheet = nil })
+                    .presentationDragIndicator(.visible)
+            case .guide:
+                CustomsGuideView(onClose: { router.sheet = nil })
+                    .presentationDragIndicator(.visible)
             }
         }
         .preferredColorScheme(preferredScheme)
         .task {
+            for await value in trips.listModel.state {
+                tripsState = value
+                if router.path == [.emptySummary], !value.trips.isEmpty {
+                    router.select(.summary, trips: value.trips)
+                }
+            }
+        }
+        .task {
             for await value in settings.model.state {
                 settingsState = value
+            }
+        }
+    }
+
+    private func primaryScreen<Screen: View>(
+        _ destination: MainDestination,
+        @ViewBuilder screen: () -> Screen
+    ) -> some View {
+        VStack(spacing: 0) {
+            screen().frame(maxWidth: .infinity, maxHeight: .infinity)
+            PrimaryNavigation(selected: destination) { target in
+                router.select(target, trips: tripsState?.trips ?? [])
             }
         }
     }

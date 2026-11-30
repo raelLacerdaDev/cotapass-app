@@ -66,6 +66,8 @@ object IosReceiptPhotos {
 
     suspend fun loadDetail(model: ReceiptDetailViewModel): NSData? = model.loadPhoto()?.toData()
 
+    suspend fun loadPreview(model: TripReceiptsViewModel, id: String): NSData? = model.readPreview(id)?.toData()
+
     private fun ByteArray.toData(): NSData? =
         if (isEmpty()) null else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 }

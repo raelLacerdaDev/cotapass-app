@@ -2,34 +2,31 @@ import Shared
 import SwiftUI
 
 struct CustomsGuideView: View {
+    let onClose: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let guide = CustomsGuide.shared
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Guia Alfandegário")
-                    .font(NightSky.heading(32, relativeTo: .title))
-                    .accessibilityAddTraits(.isHeader)
                 Text("Fontes revisadas em \(guide.reviewedOn)")
                 ForEach(guide.sections, id: \.title) { section in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(section.title)
-                            .font(NightSky.heading(22, relativeTo: .headline))
-                            .accessibilityAddTraits(.isHeader)
+                    NightSkyPanel(section.title) {
                         Text(section.body)
                         if let url = URL(string: section.sourceUrl) {
                             Link(section.sourceTitle, destination: url)
+                                .frame(minHeight: 44, alignment: .leading)
+                                .tint(NightSky(scheme).accent)
                         }
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .font(NightSky.text())
-            .padding(24)
+            .nightSkyContent()
+            .padding(.vertical, 12)
         }
         .background(NightSky(scheme).background.ignoresSafeArea())
-        .toolbarVisibility(.visible, for: .navigationBar)
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader("Guia Alfandegário", closeLabel: "Fechar", onClose: onClose)
     }
 }

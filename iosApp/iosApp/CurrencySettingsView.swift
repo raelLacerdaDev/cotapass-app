@@ -2,20 +2,20 @@ import Shared
 import SwiftUI
 
 struct CurrencySettingsView: View {
+    private enum RateField { case brl, eur }
     let onClose: () -> Void
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var scope = SettingsScope()
     @State private var state: CurrencySettingsState?
+    @FocusState private var editingRate: RateField?
     @State private var pickingDate = false
     private var theme: NightSky { NightSky(scheme) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Moeda e PTAX")
-                    .font(NightSky.heading(32, relativeTo: .title))
-                    .accessibilityAddTraits(.isHeader)
 
                 if let state, !state.isLoading {
                     if let message = state.loadError {
@@ -27,16 +27,13 @@ struct CurrencySettingsView: View {
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }
-
-                Button("Cancelar", action: onClose)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .disabled(state?.isSaving == true)
             }
             .font(NightSky.text())
-            .padding(24)
+            .nightSkyContent()
+            .padding(.vertical, 12)
         }
         .background(theme.background.ignoresSafeArea())
+        .sheetHeader("Moeda e PTAX", closeLabel: "Cancelar", busy: state?.isSaving == true, onClose: onClose)
         .tint(theme.accent)
         .interactiveDismissDisabled(state?.isSaving == true)
         .task {
@@ -49,6 +46,12 @@ struct CurrencySettingsView: View {
                 switch onEnum(of: effect) {
                 case .saved: onClose()
                 }
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Concluir") { editingRate = nil }
             }
         }
         .sheet(isPresented: $pickingDate) {
@@ -74,15 +77,17 @@ struct CurrencySettingsView: View {
                     Text(currency.code).tag(currency)
                 }
             }
-            .pickerStyle(.segmented)
+            .modifier(NightSkyChoiceStyle(expandedType: typeSize.isAccessibilitySize))
 
             Text("Cotação manual · reais por US$ 1")
+            Text("A PTAX oficial tem prioridade quando disponível.").font(.footnote).foregroundStyle(theme.secondaryInk)
             TextField("Cotação (R$)", text: Binding(
                 get: { self.state?.rateInput ?? "" },
                 set: { send(CurrencySettingsEventRateChanged(value: $0)) }
             ), prompt: Text("Exemplo: 5,65").foregroundStyle(theme.fieldPrompt))
             .textFieldStyle(.roundedBorder)
             .keyboardType(.decimalPad)
+            .focused($editingRate, equals: .brl)
 
             Button(state.referenceEpochDay.map { TripDates.label($0.int64Value) } ?? "Selecionar data de referência") {
                 pickingDate = true
@@ -99,6 +104,7 @@ struct CurrencySettingsView: View {
             ))
             .textFieldStyle(.roundedBorder)
             .keyboardType(.decimalPad)
+            .focused($editingRate, equals: .eur)
 
             if let message = state.error {
                 NightSkyNotice(message: message, isError: true)

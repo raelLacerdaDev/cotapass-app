@@ -7,7 +7,19 @@ import com.cotapass.feature.trips.domain.TravelMode
 import com.cotapass.feature.trips.domain.calculateTripQuota
 import com.cotapass.feature.trips.domain.convertUsdCents
 
-data class QuotaAmount(val label: String, val usd: String, val converted: String?)
+enum class QuotaMetric(val label: String) {
+    LIMIT("Cota da viagem"),
+    PURCHASES("Compras registradas"),
+    USED("Entra na cota"),
+    PERSONAL("Uso pessoal"),
+    AVAILABLE("Cota disponível"),
+    EXCESS("Excedente"),
+    TAX("Imposto estimado"),
+}
+
+data class QuotaAmount(val metric: QuotaMetric, val usd: String, val converted: String?, val editorialUsd: String = usd) {
+    val label: String get() = metric.label
+}
 
 data class QuotaSummary(
     val amounts: List<QuotaAmount>,
@@ -16,6 +28,7 @@ data class QuotaSummary(
     val exchangeNote: String?,
     val referenceDay: Long?,
     val exchangeUpdatedAt: String? = null,
+    val hasExcess: Boolean = false,
 )
 
 internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, preferences: AppPreferences): QuotaSummary {
@@ -27,13 +40,13 @@ internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, prefer
         DisplayCurrency.USD -> null
     }
     val rows = listOf(
-        "Cota da viagem" to quota.limit,
-        "Compras registradas" to quota.total,
-        "Entra na cota" to quota.subjectToQuota,
-        "Uso pessoal" to quota.personalUse,
-        "Cota disponível" to quota.available,
-        "Excedente" to quota.excess,
-        "Imposto estimado" to quota.estimatedTax,
+        QuotaMetric.LIMIT to quota.limit,
+        QuotaMetric.PURCHASES to quota.total,
+        QuotaMetric.USED to quota.subjectToQuota,
+        QuotaMetric.PERSONAL to quota.personalUse,
+        QuotaMetric.AVAILABLE to quota.available,
+        QuotaMetric.EXCESS to quota.excess,
+        QuotaMetric.TAX to quota.estimatedTax,
     )
     var conversionOverflow = false
     val amounts = rows.map { (label, cents) ->
@@ -46,7 +59,7 @@ internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, prefer
                 null
             }
         }
-        QuotaAmount(label, formatMoney("US$", cents, 2), converted)
+        QuotaAmount(label, formatMoney("US$", cents, 2), converted, formatEditorialUsd(cents))
     }
     val note = when {
         conversionOverflow -> "Alguns valores em ${currency.code} excedem a capacidade de exibição."
@@ -70,13 +83,19 @@ internal fun buildQuotaSummary(mode: TravelMode, receipts: List<Receipt>, prefer
         exchangeNote = note,
         referenceDay = preferences.brlReferenceDay?.takeIf { currency == DisplayCurrency.BRL },
         exchangeUpdatedAt = preferences.officialPtax?.updatedAtText?.takeIf { currency == DisplayCurrency.BRL },
+        hasExcess = quota.excess > 0,
     )
 }
 
-internal fun formatMoney(symbol: String, minor: Long, fractionDigits: Int): String {
+internal fun formatEditorialUsd(cents: Long): String = "$" + formatDigits(cents, 2, ',', '.')
+
+internal fun formatMoney(symbol: String, minor: Long, fractionDigits: Int): String =
+    "$symbol ${formatDigits(minor, fractionDigits, '.', ',')}"
+
+private fun formatDigits(minor: Long, fractionDigits: Int, grouping: Char, decimal: Char): String {
     val digits = minor.toString().removePrefix("-").padStart(fractionDigits + 1, '0')
-    val whole = digits.dropLast(fractionDigits).reversed().chunked(3).joinToString(".").reversed()
-    val fraction = if (fractionDigits == 0) "" else ",${digits.takeLast(fractionDigits)}"
+    val whole = digits.dropLast(fractionDigits).reversed().chunked(3).joinToString(grouping.toString()).reversed()
+    val fraction = if (fractionDigits == 0) "" else "$decimal${digits.takeLast(fractionDigits)}"
     val sign = if (minor < 0) "-" else ""
-    return "$symbol $sign$whole$fraction"
+    return "$sign$whole$fraction"
 }

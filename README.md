@@ -1,6 +1,6 @@
 # CotaPass
 
-CotaPass é um app em desenvolvimento para quem faz compras no exterior e retorna ao Brasil. Ele reúne as viagens, os comprovantes e os valores em um só lugar para ajudar o viajante a acompanhar quanto da cota de bagagem já foi usado e estimar o imposto sobre um eventual excedente.
+CotaPass é um app em desenvolvimento para quem faz compras no exterior e retorna ao Brasil. Ele reúne as viagens, os comprovantes e os valores em um só lugar para ajudar o viajante a acompanhar quanto da cota de bagagem já foi usado e estimar o imposto sobre um eventual excedente. A navegação principal reúne Viagens, Resumo e Ajustes. [Interface nativa](docs/12-interface-nativa.md)
 
 ## Minhas Viagens
 
