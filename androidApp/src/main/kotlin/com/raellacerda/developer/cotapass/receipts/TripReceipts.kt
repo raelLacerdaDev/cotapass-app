@@ -347,9 +347,10 @@ private fun ReceiptFilters(state: TripReceiptsState, model: TripReceiptsViewMode
         var confirm by rememberSaveable(filter.id) { mutableStateOf(false) }
         TextButton(onClick = { confirm = true }) { Text("Remover filtro") }
         if (confirm) AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { confirm = false },
             title = { Text("Remover filtro?") }, text = { Text(filter.name) },
-            confirmButton = { TextButton(onClick = { confirm = false; model.deleteFilter(filter.id) }) { Text("Remover") } },
+            confirmButton = { TextButton(onClick = { confirm = false; model.deleteFilter(filter.id) }) { Text("Remover", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
         )
     }

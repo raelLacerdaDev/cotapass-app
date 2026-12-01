@@ -1,5 +1,42 @@
 # Revisão individual das folhas
 
+## Segunda inspeção dos modais · 30 de novembro de 2026
+
+A comparação parte da versão que já tinha passado pela primeira auditoria. Cada galeria clara mostra o mesmo fluxo antes e depois em Compose e SwiftUI. As quatro referências fornecidas aparecem na primeira coluna. O filtro tem referência em `src/App.tsx` do protótipo. Os valores, as moedas e a modalidade das capturas vêm das viagens de teste de cada aparelho. A presença de conversão depende da cotação disponível.
+
+| Prioridade | Modal e problema observado | Correção e evidência |
+| --- | --- | --- |
+| P2 | **Nova viagem.** Os seletores ocupavam só parte da largura. As datas tinham outra aparência e apareciam depois da modalidade. | Título e destino têm exemplos próprios. Início e fim vêm juntos, antes de via e moeda. O campo de fim indica que é opcional. As opções dividem a largura disponível. [Comparação](screenshots/modais/new-trip.webp) |
+| P2 | **Moeda e PTAX.** Os códigos das moedas e os rótulos de taxa exigiam interpretar a direção da conversão. | As opções mostram símbolo e nome. Cada taxa informa quanto vale US$ 1 na moeda correspondente. A regra de prioridade da PTAX oficial permanece junto da taxa em reais. A data usa o mesmo padrão de Nova viagem. [Comparação](screenshots/modais/currency.webp) |
+| P2 | **Novo filtro.** Rótulos e exemplos competiam pelo mesmo espaço e a folha do iPhone deixava uma faixa vazia abaixo do formulário. | O texto inicial explica que a pessoa pode informar palavra-chave, mínimo ou ambos. Os três campos têm rótulo persistente, exemplo e indicação de foco. A altura inicial do formulário acompanha seu conteúdo no iPhone. [Comparação](screenshots/modais/filter.webp) |
+| P2 | **Resumo e-DBV.** O título longo quebrava cedo e as rubricas do extrato tinham pouco contraste de hierarquia. | Descrições à esquerda, valores em USD à direita, conversões na linha inferior. Um divisor precede o imposto. O texto integral continua expansível e a ação principal é compartilhar o arquivo. [Comparação](screenshots/modais/declaration.webp) |
+| P2 | **Guia Alfandegário.** Os assuntos tinham pouca separação visual para leitura rápida. | Cada tópico reúne título Fraunces, explicação e fonte em uma superfície. A data da revisão permanece no início. O cabeçalho com Fechar fica disponível ao rolar. [Comparação](screenshots/modais/guide.webp) |
+| P2 | **Confirmações de exclusão.** No Android, nota e filtro usavam a mesma cor para excluir e cancelar. Os três alertas herdavam uma superfície diferente do fundo do app. | As três confirmações Android usam a superfície Night Sky e a ação destrutiva em terracota. Todas continuam com a opção Cancelar. No iOS, os três alertas já declaram os papéis nativos de cancelamento e destruição. [Android](screenshots/modais/alertas-android.webp) · [iOS](screenshots/modais/alertas-ios.webp) |
+
+### Decisões de implementação
+
+O cabeçalho das cinco folhas usa o título à esquerda e o fechamento à direita. O círculo visual do fechamento mede 32 dp/pt. O alvo do botão é maior que o círculo. Formulários usam uma ação principal de largura inteira. O Guia oferece apenas ações com finalidade de leitura. Calendário, compartilhamento, câmera e biblioteca de fotos têm ciclos de apresentação próprios.
+
+No SwiftUI, `sheetFormBody()` mede o conteúdo dentro do `ScrollView`. A medida sobe pela árvore como uma preferência. `fittedFormSheet()` oferece essa altura inicial com espaço para o cabeçalho e permite expandir. Em tamanhos de acessibilidade a folha abre na altura grande. No Compose, `SheetField` usa uma única fonte de interação para foco e contorno. O rótulo permanece acima da área editável e o exemplo aparece quando o valor está vazio. O estado da edição continua nos ViewModels existentes.
+
+A escolha de altura respeita a tarefa. O filtro é breve, o Guia precisa de rolagem e o extrato pode crescer sob demanda. Os detalhes de largura, tipografia e cor são decisões do Night Sky. Os mecanismos de apresentação e fechamento seguem os componentes das plataformas. [Apple HIG · Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) · [Material 3 · Bottom sheets, Guidelines](https://m3.material.io/components/bottom-sheets/guidelines) · [Android Developers · Bottom sheets](https://developer.android.com/develop/ui/compose/components/bottom-sheets) · [WCAG 2.2 · Labels or Instructions](https://www.w3.org/TR/WCAG22/#labels-or-instructions)
+
+#### Onde estudar a implementação
+
+- [NightSkySheet.kt](../../androidApp/src/main/kotlin/com/raellacerda/developer/cotapass/trips/NightSkySheet.kt) concentra a folha, os campos, as opções e a linha de data no Android. Em `SheetField`, `remember { MutableInteractionSource() }` conserva as interações do campo entre recomposições. `collectIsFocusedAsState()` permite desenhar o contorno ao receber foco. `BasicTextField(value, onChange, …)` encaminha a edição para o formulário que já controla aquele valor.
+- [NightSky.swift](../../iosApp/iosApp/NightSky.swift) concentra os componentes correspondentes no iOS. Em `sheetFormBody()`, o `GeometryReader` mede o corpo depois do padding. A `PreferenceKey` transmite essa medida ao contêiner. Em `FormDetents`, `onPreferenceChange` atualiza a altura disponível e `presentationDetents` oferece também a expansão nativa.
+- **Pergunta de entrevista.** Por que manter a medida da folha fora do ViewModel KMP? A altura depende da largura, da fonte e das áreas protegidas de cada dispositivo. O ViewModel precisa representar o rascunho, os erros e o salvamento. Medir a apresentação na UI também permite redimensioná-la quando as preferências do sistema mudam.
+
+### Evidência desta rodada
+
+- Cinco folhas abertas nos dois temas em cada plataforma. No Android, a prévia expandiu e o botão de compartilhamento abriu a janela do sistema. No iOS, o teste expandiu o extrato, voltou ao detalhe e cancelou a exclusão de uma nota. [Tema escuro no Android](screenshots/modais/android-escuro.webp) · [Tema escuro no iOS](screenshots/modais/ios-escuro.webp)
+- A primeira captura Android revelou comandos em inglês e fundo lilás no calendário. Após localizar os recursos dentro do diálogo e aplicar a superfície do tema, as capturas nos dois temas mostram o título, os meses e comandos em português. O calendário de início foi aberto nos dois aparelhos. No iPhone a confirmação devolveu a data ao formulário. O teste específico de PTAX tocou o campo decimal, acionou Concluir, verificou o recolhimento do teclado e fechou o rascunho. [Calendário](screenshots/modais/calendario.webp)
+- Alertas de viagem, nota e filtro conferidos no código das duas plataformas. Os três foram abertos e cancelados tanto no emulador Android quanto no simulador iOS. Para o alerta de filtro, cada percurso criou e depois removeu um filtro exclusivo de teste. A aparência interna dos seletores de mídia e da folha de compartilhamento pertence ao sistema.
+- Em Nova viagem, testei fonte a 1,4× no Android e Dynamic Type de acessibilidade no maior tamanho no iPhone. O erro de início obrigatório ficou visível por rolagem nos dois. O XCTest ainda sinalizou possível truncamento no título da folha, nos rótulos Título, Destino e Via de entrada e nos dois botões de data no maior tamanho. O teste de interação passou. Esses seis apontamentos continuam abertos para inspeção com VoiceOver em aparelho físico. [Fontes ampliadas e erro](screenshots/modais/fonte-ampliada.webp)
+- Android executou `:androidApp:assembleDebug` e `:androidApp:lintDebug`. A tarefa `:androidApp:testDebugUnitTest` informou `NO-SOURCE`. Os fluxos Android foram exercitados com UI Automator/ADB e os do iOS com XCTest no simulador. Aparelho físico, tablet, orientação horizontal e leitura ponta a ponta com VoiceOver e TalkBack ficam pendentes.
+
+## Primeira inspeção
+
 Os quatro PNGs claros fornecidos medem 375 × 812 px. O código React acrescenta o formulário de filtro. As galerias mostram a implementação real, incluindo áreas do sistema, teclado e dados armazenados nos dispositivos de teste. [Android antes](screenshots/before/android-modais.webp) · [Android depois](screenshots/after/android-modais.webp) · [iOS antes](screenshots/before/ios-modais.webp) · [iOS depois](screenshots/after/ios-modais.webp)
 
 | Referência e entrada | Comparação e decisão | Conteúdo longo, foco e ações |

@@ -4,6 +4,10 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.HorizontalDivider
+import com.cotapass.feature.receipts.ui.QuotaMetric
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,18 +51,26 @@ internal fun DeclarationDialog(preview: DeclarationPreview?, onClose: () -> Unit
     var error by remember { mutableStateOf<String?>(null) }
 
     var expanded by rememberSaveable { mutableStateOf(false) }
-    NightSkySheet("Resumo Declaração e-DBV", "Fechar", onClose, working) {
+    NightSkySheet("Resumo e-DBV", "Fechar", onClose, working) {
         if (preview == null) {
             TripNotice("Resumo indisponível.")
         } else {
             Text(preview.destination, style = MaterialTheme.typography.titleMedium)
             Text("Extrato local de apoio. A declaração é enviada pelo serviço da Receita Federal.")
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     preview.totals.forEach { amount ->
-                        Text(amount.label, style = MaterialTheme.typography.labelLarge)
-                        Text(listOfNotNull(amount.usd, amount.converted).joinToString(" · "),
-                            style = MaterialTheme.typography.titleMedium)
+                        val tax = amount.metric == QuotaMetric.TAX
+                        if (tax) HorizontalDivider()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(amount.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Column(Modifier.weight(1.1f), horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                Text(amount.usd, textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium,
+                                    color = if (tax) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                amount.converted?.let { Text(it, textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
                     }
                 }
             }

@@ -147,6 +147,7 @@ internal fun TripsScreen(
 
     if (pendingDelete != null) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { pendingDeleteId = null },
             title = { Text("Excluir viagem?") },
             text = { Text("A viagem ${pendingDelete.title} e os recibos vinculados serão excluídos.") },

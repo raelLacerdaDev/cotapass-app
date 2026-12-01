@@ -278,14 +278,15 @@ private struct NightSkySheetHeader: ViewModifier {
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack(alignment: .top) {
                     Text(title)
-                        .font(NightSky.heading(typeSize.isAccessibilitySize ? 19 : 24, relativeTo: .headline))
+                        .font(typeSize.isAccessibilitySize ? .headline : NightSky.heading(24, relativeTo: .headline))
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(NightSky(scheme).quotaInk)
                         .accessibilityAddTraits(.isHeader)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     NightSkyIconButton(icon: "xmark", label: closeLabel, visualSize: 32, action: onClose)
                         .disabled(busy)
                 }
-                .nightSkyContent()
+                .padding(.horizontal, 20)
                 .padding(.top, 12)
                 .padding(.bottom, 4)
                 .background(NightSky(scheme).background)
@@ -293,11 +294,109 @@ private struct NightSkySheetHeader: ViewModifier {
     }
 }
 
-struct NightSkyChoiceStyle: ViewModifier {
-    let expandedType: Bool
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if expandedType { content.pickerStyle(.menu) }
-        else { content.pickerStyle(.segmented) }
+private struct FormHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+extension View {
+    func sheetFormBody() -> some View {
+        padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(GeometryReader { geometry in
+                Color.clear.preference(key: FormHeight.self, value: geometry.size.height)
+            })
+    }
+
+    func fittedFormSheet() -> some View { modifier(FormDetents()) }
+}
+
+private struct FormDetents: ViewModifier {
+    @State private var height: CGFloat = 450
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content.onPreferenceChange(FormHeight.self) { measured in
+            if measured > 0 { height = ceil(measured) + 68 }
+        }
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(height), .large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+struct SheetInput: View {
+    let label: String
+    let hint: String
+    @Binding var value: String
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var focused: Bool
+    var keyboard: UIKeyboardType = .default
+    var identifier: String = ""
+
+    var body: some View {
+        let theme = NightSky(scheme)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font((typeSize.isAccessibilitySize ? Font.subheadline : NightSky.text(13, relativeTo: .subheadline)).weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(theme.secondaryInk).accessibilityHidden(true)
+            TextField(label, text: $value, prompt: Text(hint).foregroundStyle(theme.secondaryInk))
+                .textFieldStyle(.plain)
+                .keyboardType(keyboard)
+                .focused($focused)
+                .font(typeSize.isAccessibilitySize ? .body : NightSky.text(15))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 46)
+                .background(theme.field, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(focused ? theme.accent : .clear) }
+                .accessibilityLabel(label)
+                .accessibilityIdentifier(identifier.isEmpty ? label : identifier)
+                .toolbar {
+                    if keyboard == .decimalPad && focused {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Concluir") { focused = false }
+                        }
+                    }
+                }
+        }
+    }
+}
+
+struct SheetChoices<Item: Hashable>: View {
+    let title: String
+    let items: [Item]
+    @Binding var selection: Item
+    let label: (Item) -> String
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let theme = NightSky(scheme)
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font((typeSize.isAccessibilitySize ? Font.subheadline : NightSky.text(13, relativeTo: .subheadline)).weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(theme.secondaryInk)
+            if typeSize.isAccessibilitySize {
+                Picker(title, selection: $selection) {
+                    ForEach(items, id: \.self) { item in Text(label(item)).tag(item) }
+                }.pickerStyle(.menu)
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(items, id: \.self) { item in
+                        Button { selection = item } label: {
+                            Text(label(item)).font(NightSky.text(13).weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .foregroundStyle(selection == item ? theme.onAccent : theme.quotaInk)
+                                .background(selection == item ? theme.accent : theme.field,
+                                            in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selection == item ? .isSelected : [])
+                    }
+                }
+            }
+        }
     }
 }

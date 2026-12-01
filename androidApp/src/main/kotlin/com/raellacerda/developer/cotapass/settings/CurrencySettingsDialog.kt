@@ -1,15 +1,11 @@
 package com.raellacerda.developer.cotapass.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.raellacerda.developer.cotapass.trips.SheetDate
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,12 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cotapass.feature.settings.domain.DisplayCurrency
 import com.cotapass.feature.settings.ui.CurrencySettingsEffect
 import com.cotapass.feature.settings.ui.CurrencySettingsEvent
 import com.cotapass.feature.settings.ui.CurrencySettingsViewModel
+import com.raellacerda.developer.cotapass.trips.SheetField
+import com.raellacerda.developer.cotapass.trips.SheetChoices
 import com.raellacerda.developer.cotapass.trips.NightSkySheet
 import com.raellacerda.developer.cotapass.trips.PickTripDate
 import com.raellacerda.developer.cotapass.trips.TripNotice
@@ -55,36 +52,20 @@ internal fun CurrencySettingsDialog(model: CurrencySettingsViewModel, onClose: (
                 TextButton(onClick = { model.onEvent(CurrencySettingsEvent.Retry) }) { Text("Tentar novamente") }
             }
             else -> {
-                Text("Moeda de exibição", style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DisplayCurrency.entries.forEach { currency ->
-                        FilterChip(
-                            selected = state.currency == currency,
-                            onClick = { model.onEvent(CurrencySettingsEvent.CurrencyChanged(currency)) },
-                            label = { Text(currency.code) },
-                            enabled = !state.isSaving,
-                        )
-                    }
+                SheetChoices("Moeda de exibição", DisplayCurrency.entries, state.currency, !state.isSaving,
+                    { when (it) {
+                        DisplayCurrency.BRL -> "R$ · Real"
+                        DisplayCurrency.USD -> "US$ · Dólar"
+                        DisplayCurrency.EUR -> "€ · Euro"
+                    } }) { model.onEvent(CurrencySettingsEvent.CurrencyChanged(it)) }
+                SheetField("Cotação manual · reais por US$ 1", state.rateInput, "Ex.: 5,65",
+                    !state.isSaving, KeyboardOptions(keyboardType = KeyboardType.Decimal)) {
+                    model.onEvent(CurrencySettingsEvent.RateChanged(it))
                 }
-                Text("Cotação manual · reais por US$ 1")
-                Text("A PTAX oficial tem prioridade quando disponível.", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = state.rateInput,
-                    onValueChange = { model.onEvent(CurrencySettingsEvent.RateChanged(it)) },
-                    label = { Text("Cotação (R$)") },
-                    placeholder = { Text("Exemplo: 5,65") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    enabled = !state.isSaving,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = { pickingDate = true },
-                    enabled = !state.isSaving,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(state.referenceEpochDay?.let(::formatTripDate) ?: "Selecionar data de referência")
-                }
+                Text("A PTAX oficial tem prioridade quando disponível.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SheetDate(state.referenceEpochDay?.let { "Referência · ${formatTripDate(it)}" } ?: "Selecionar data de referência",
+                    !state.isSaving) { pickingDate = true }
                 if (state.rateInput.isNotEmpty() || state.referenceEpochDay != null) {
                     TextButton(
                         onClick = { model.onEvent(CurrencySettingsEvent.ClearQuote) },
@@ -92,16 +73,10 @@ internal fun CurrencySettingsDialog(model: CurrencySettingsViewModel, onClose: (
                     ) { Text("Remover cotação") }
                 }
 
-                OutlinedTextField(
-                    value = state.eurRateInput,
-                    onValueChange = { model.onEvent(CurrencySettingsEvent.EurRateChanged(it)) },
-                    label = { Text("Taxa manual (€ por US$ 1)") },
-                    supportingText = { Text("Opcional. Usada na exibição em EUR.") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    enabled = !state.isSaving,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                SheetField("Taxa manual · euros por US$ 1 (opcional)", state.eurRateInput, "Ex.: 0,92",
+                    !state.isSaving, KeyboardOptions(keyboardType = KeyboardType.Decimal)) {
+                    model.onEvent(CurrencySettingsEvent.EurRateChanged(it))
+                }
                 state.error?.let { TripNotice(it, isError = true) }
             }
         }

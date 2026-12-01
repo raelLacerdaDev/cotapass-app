@@ -2,14 +2,11 @@ import Shared
 import SwiftUI
 
 struct CurrencySettingsView: View {
-    private enum RateField { case brl, eur }
     let onClose: () -> Void
 
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var scope = SettingsScope()
     @State private var state: CurrencySettingsState?
-    @FocusState private var editingRate: RateField?
     @State private var pickingDate = false
     private var theme: NightSky { NightSky(scheme) }
 
@@ -29,12 +26,12 @@ struct CurrencySettingsView: View {
                 }
             }
             .font(NightSky.text())
-            .nightSkyContent()
-            .padding(.vertical, 12)
+            .sheetFormBody()
         }
         .background(theme.background.ignoresSafeArea())
         .sheetHeader("Moeda e PTAX", closeLabel: "Cancelar", busy: state?.isSaving == true, onClose: onClose)
         .tint(theme.accent)
+        .fittedFormSheet()
         .interactiveDismissDisabled(state?.isSaving == true)
         .task {
             for await value in scope.currencyModel.state {
@@ -46,12 +43,6 @@ struct CurrencySettingsView: View {
                 switch onEnum(of: effect) {
                 case .saved: onClose()
                 }
-            }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Concluir") { editingRate = nil }
             }
         }
         .sheet(isPresented: $pickingDate) {
@@ -68,43 +59,29 @@ struct CurrencySettingsView: View {
 
     private func exchangeFields(_ state: CurrencySettingsState) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Moeda de exibição")
-            Picker("Moeda de exibição", selection: Binding(
-                get: { self.state?.currency ?? .brl },
-                set: { send(CurrencySettingsEventCurrencyChanged(value: $0)) }
-            )) {
-                ForEach(DisplayCurrency.allCases, id: \.code) { currency in
-                    Text(currency.code).tag(currency)
-                }
+            SheetChoices(title: "Moeda de exibição", items: DisplayCurrency.allCases, selection: Binding(
+                get: { self.state?.currency ?? .brl }, set: { send(CurrencySettingsEventCurrencyChanged(value: $0)) }
+            )) { currency in
+                switch currency { case .brl: "R$ · Real"; case .usd: "US$ · Dólar"; case .eur: "€ · Euro" }
             }
-            .modifier(NightSkyChoiceStyle(expandedType: typeSize.isAccessibilitySize))
-
-            Text("Cotação manual · reais por US$ 1")
-            Text("A PTAX oficial tem prioridade quando disponível.").font(.footnote).foregroundStyle(theme.secondaryInk)
-            TextField("Cotação (R$)", text: Binding(
-                get: { self.state?.rateInput ?? "" },
-                set: { send(CurrencySettingsEventRateChanged(value: $0)) }
-            ), prompt: Text("Exemplo: 5,65").foregroundStyle(theme.fieldPrompt))
-            .textFieldStyle(.roundedBorder)
-            .keyboardType(.decimalPad)
-            .focused($editingRate, equals: .brl)
-
-            Button(state.referenceEpochDay.map { TripDates.label($0.int64Value) } ?? "Selecionar data de referência") {
-                pickingDate = true
-            }
-            .buttonStyle(.bordered)
+            SheetInput(label: "Cotação manual · reais por US$ 1", hint: "Ex.: 5,65", value: Binding(
+                get: { self.state?.rateInput ?? "" }, set: { send(CurrencySettingsEventRateChanged(value: $0)) }
+            ), keyboard: .decimalPad)
+            Text("A PTAX oficial tem prioridade quando disponível.")
+                .font(NightSky.text(12, relativeTo: .caption)).foregroundStyle(theme.secondaryInk)
+            Button { pickingDate = true } label: {
+                Label(state.referenceEpochDay.map { "Referência · " + TripDates.label($0.int64Value) } ?? "Selecionar data de referência",
+                      systemImage: "calendar")
+                    .font(NightSky.text(14)).frame(maxWidth: .infinity, minHeight: 44)
+                    .background(theme.field, in: RoundedRectangle(cornerRadius: 14))
+            }.buttonStyle(.plain)
             if !state.rateInput.isEmpty || state.referenceEpochDay != nil {
                 Button("Remover cotação") { send(CurrencySettingsEventClearQuote.shared) }
             }
 
-            Text("Taxa manual · euros por US$ 1")
-            TextField("Taxa em EUR (opcional)", text: Binding(
-                get: { self.state?.eurRateInput ?? "" },
-                set: { send(CurrencySettingsEventEurRateChanged(value: $0)) }
-            ))
-            .textFieldStyle(.roundedBorder)
-            .keyboardType(.decimalPad)
-            .focused($editingRate, equals: .eur)
+            SheetInput(label: "Taxa manual · euros por US$ 1 (opcional)", hint: "Ex.: 0,92", value: Binding(
+                get: { self.state?.eurRateInput ?? "" }, set: { send(CurrencySettingsEventEurRateChanged(value: $0)) }
+            ), keyboard: .decimalPad)
 
             if let message = state.error {
                 NightSkyNotice(message: message, isError: true)

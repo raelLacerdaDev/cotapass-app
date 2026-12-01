@@ -401,25 +401,21 @@ private struct NewReceiptFilterView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Informe uma palavra-chave, um valor mínimo ou ambos.")
-                Text("Nome do filtro").font(.subheadline.weight(.semibold))
-                TextField("Nome do filtro", text: field(\.name, event: { NewReceiptFilterEventNameChanged(value: $0) }))
-                Text("Palavra-chave").font(.subheadline.weight(.semibold))
-                TextField("Palavra-chave", text: field(\.keyword, event: { NewReceiptFilterEventKeywordChanged(value: $0) }))
-                Text("Valor mínimo (USD)").font(.subheadline.weight(.semibold))
-                TextField("Valor mínimo (USD)", text: field(\.minimumUsd, event: { NewReceiptFilterEventMinimumChanged(value: $0) }))
-                    .keyboardType(.decimalPad)
+                SheetInput(label: "Nome do filtro", hint: "Ex.: Presentes", value: field(\.name, event: { NewReceiptFilterEventNameChanged(value: $0) }))
+                SheetInput(label: "Palavra-chave", hint: "Ex.: Apple", value: field(\.keyword, event: { NewReceiptFilterEventKeywordChanged(value: $0) }))
+                SheetInput(label: "Valor mínimo (USD)", hint: "Ex.: 100", value: field(\.minimumUsd, event: { NewReceiptFilterEventMinimumChanged(value: $0) }), keyboard: .decimalPad)
                 if let error = state?.error { NightSkyNotice(message: error, isError: true) }
                 Button(state?.isSaving == true ? "Salvando…" : "Salvar filtro") { send(NewReceiptFilterEventSave.shared) }
                     .buttonStyle(NightSkyButtonStyle(theme: theme))
             }
-            .textFieldStyle(.roundedBorder)
             .font(NightSky.text())
-            .padding(24)
+            .sheetFormBody()
             .disabled(state?.isSaving == true)
         }
         .background(theme.background.ignoresSafeArea())
-        .sheetHeader("Novo filtro personalizado", closeLabel: "Cancelar", busy: state?.isSaving == true, onClose: { dismiss() })
+        .sheetHeader("Novo filtro", closeLabel: "Cancelar", busy: state?.isSaving == true, onClose: { dismiss() })
         .tint(theme.accent)
+        .fittedFormSheet()
         .interactiveDismissDisabled(state?.isSaving == true)
         .task {
             for await value in scope.filter.state { state = value }

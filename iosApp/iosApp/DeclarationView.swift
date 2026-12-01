@@ -23,10 +23,18 @@ struct DeclarationView: View {
                         .foregroundStyle(theme.secondaryInk)
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(preview.totals, id: \.label) { amount in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(amount.label).font(.subheadline)
-                                Text([amount.usd, amount.converted].compactMap { $0 }.joined(separator: " · "))
-                                    .font(NightSky.text(17).weight(.semibold))
+                            if amount.metric == .tax { Divider() }
+                            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                            layout {
+                                Text(amount.label).font(NightSky.text(14))
+                                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                                    Text(amount.usd).font(NightSky.text(15).weight(.semibold))
+                                        .foregroundStyle(amount.metric == .tax ? theme.warningInk : theme.quotaInk)
+                                    if let converted = amount.converted {
+                                        Text(converted).font(NightSky.text(12, relativeTo: .caption)).foregroundStyle(theme.secondaryInk)
+                                    }
+                                }
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -45,7 +53,7 @@ struct DeclarationView: View {
                 }
             }
             .font(NightSky.text())
-            .nightSkyContent()
+            .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
         .safeAreaInset(edge: .bottom) {
@@ -56,12 +64,12 @@ struct DeclarationView: View {
                     .buttonStyle(NightSkyButtonStyle(theme: theme))
                     .disabled(preview == nil || isWorking)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .background(theme.background)
         }
         .background(theme.background.ignoresSafeArea())
-        .sheetHeader("Resumo Declaração e-DBV", closeLabel: "Fechar", busy: isWorking, onClose: { dismiss() })
+        .sheetHeader("Resumo e-DBV", closeLabel: "Fechar", busy: isWorking, onClose: { dismiss() })
         .tint(theme.accent)
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.fraction(0.68), .large], selection: $detent)
         .onChange(of: typeSize, initial: true) { _, size in

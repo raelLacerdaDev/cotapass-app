@@ -33,8 +33,7 @@ struct NewTripView: View {
                         ProgressView().frame(maxWidth: .infinity)
                     }
                 }
-                .nightSkyContent()
-                .padding(.vertical, 12)
+                .sheetFormBody()
             }
             .onChange(of: state?.error) { _, message in
                 if message != nil { scroll.scrollTo("trip-validation", anchor: .center) }
@@ -43,6 +42,7 @@ struct NewTripView: View {
         .background(theme.background.ignoresSafeArea())
         .sheetHeader("Nova viagem", closeLabel: "Cancelar", busy: state?.isSaving == true, onClose: onCancel)
         .tint(theme.accent)
+        .fittedFormSheet()
         .interactiveDismissDisabled(state?.isSaving == true)
         .task {
             for await value in scope.newTripModel.state {
@@ -74,50 +74,24 @@ struct NewTripView: View {
 
     private func fields(_ state: NewTripState) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Título").font(.subheadline.weight(.semibold))
-            TextField("Título", text: Binding(
-                get: { self.state?.title ?? "" },
-                set: { send(NewTripEventTitleChanged(value: $0)) }
-            ), prompt: Text("Ex.: Férias em família").foregroundStyle(theme.fieldPrompt))
-            .textFieldStyle(.roundedBorder)
-            .accessibilityIdentifier("trip-title")
-
-            Text("Destino").font(.subheadline.weight(.semibold))
-            TextField("Destino", text: Binding(
-                get: { self.state?.destination ?? "" },
-                set: { send(NewTripEventDestinationChanged(value: $0)) }
-            ), prompt: Text("Ex.: Miami, EUA").foregroundStyle(theme.fieldPrompt))
-            .textFieldStyle(.roundedBorder)
-            .accessibilityIdentifier("trip-destination")
-
-            Text("Via de entrada")
-            Picker("Via de entrada", selection: Binding(
-                get: { self.state?.entryMode ?? .air },
-                set: { send(NewTripEventEntryModeChanged(value: $0)) }
-            )) {
-                ForEach(TripEntryMode.allCases, id: \.name) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
-            .modifier(NightSkyChoiceStyle(expandedType: typeSize.isAccessibilitySize))
-
-            Text("Moeda da viagem")
-            Picker("Moeda da viagem", selection: Binding(
-                get: { self.state?.currency ?? .usd },
-                set: { send(NewTripEventCurrencyChanged(value: $0)) }
-            )) {
-                ForEach(TripCurrency.allCases, id: \.code) { currency in
-                    Text(currency.code).tag(currency)
-                }
-            }
-            .modifier(NightSkyChoiceStyle(expandedType: typeSize.isAccessibilitySize))
-
+            SheetInput(label: "Título", hint: "Ex.: Férias em família", value: Binding(
+                get: { self.state?.title ?? "" }, set: { send(NewTripEventTitleChanged(value: $0)) }
+            ), identifier: "trip-title")
+            SheetInput(label: "Destino", hint: "Ex.: Miami, EUA", value: Binding(
+                get: { self.state?.destination ?? "" }, set: { send(NewTripEventDestinationChanged(value: $0)) }
+            ), identifier: "trip-destination")
             dateButton(.start, day: state.startsOnEpochDay)
             dateButton(.end, day: state.endsOnEpochDay)
             if state.endsOnEpochDay != nil {
                 Button("Remover data final") { send(NewTripEventEndDateChanged(epochDay: nil)) }
             }
 
+            SheetChoices(title: "Via de entrada", items: TripEntryMode.allCases, selection: Binding(
+                get: { self.state?.entryMode ?? .air }, set: { send(NewTripEventEntryModeChanged(value: $0)) }
+            )) { $0.label }
+            SheetChoices(title: "Moeda da viagem", items: TripCurrency.allCases, selection: Binding(
+                get: { self.state?.currency ?? .usd }, set: { send(NewTripEventCurrencyChanged(value: $0)) }
+            )) { $0.code }
             if let message = state.error {
                 NightSkyNotice(message: message, isError: true).id("trip-validation")
             }
@@ -131,10 +105,15 @@ struct NewTripView: View {
 
     private func dateButton(_ field: TripDateField, day: KotlinLong?) -> some View {
         let prompt = field == .start ? "Selecionar início" : "Selecionar fim (opcional)"
-        return Button(day.map { "\(field.title) · \(TripDates.label($0.int64Value))" } ?? prompt) {
-            dateField = field
+        return Button { dateField = field } label: {
+            Label(day.map { "\(field.title) · \(TripDates.label($0.int64Value))" } ?? prompt, systemImage: "calendar")
+                .font(typeSize.isAccessibilitySize ? .body : NightSky.text(14))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, typeSize.isAccessibilitySize ? 4 : 0)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(theme.field, in: RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
         .accessibilityIdentifier(field == .start ? "trip-start-date" : "trip-end-date")
     }
 
@@ -151,6 +130,7 @@ struct NewTripView: View {
 }
 
 struct TripDatePicker: View {
+    @Environment(\.colorScheme) private var scheme
     let title: String
     let onCancel: () -> Void
     let onChoose: (Int64) -> Void
@@ -164,22 +144,21 @@ struct TripDatePicker: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(NightSky.heading(24, relativeTo: .title2))
-            DatePicker(title, selection: $date, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .environment(\.calendar, TripDates.calendar)
-                .environment(\.timeZone, TripDates.utc)
-                .environment(\.locale, Locale(identifier: "pt_BR"))
-            HStack {
-                Button("Cancelar", action: onCancel)
-                Spacer()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                DatePicker(title, selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .environment(\.calendar, TripDates.calendar)
+                    .environment(\.timeZone, TripDates.utc)
+                    .environment(\.locale, Locale(identifier: "pt_BR"))
                 Button("Confirmar") { onChoose(TripDates.epochDay(date)) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(NightSkyButtonStyle(theme: NightSky(scheme)))
             }
+            .sheetFormBody()
         }
-        .padding(24)
-        .presentationDetents([.large])
+        .background(NightSky(scheme).background.ignoresSafeArea())
+        .sheetHeader(title, closeLabel: "Cancelar", onClose: onCancel)
+        .fittedFormSheet()
     }
 }

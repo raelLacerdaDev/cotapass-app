@@ -207,10 +207,11 @@ internal fun ReceiptDetailScreen(model: ReceiptDetailViewModel, trip: TripListIt
 
     if (state.confirmDelete) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { model.onEvent(ReceiptDetailEvent.CancelDelete) },
             title = { Text("Excluir nota?") },
             text = { Text("A nota e sua foto serão removidas da viagem.") },
-            confirmButton = { TextButton(onClick = { model.onEvent(ReceiptDetailEvent.ConfirmDelete) }) { Text("Excluir") } },
+            confirmButton = { TextButton(onClick = { model.onEvent(ReceiptDetailEvent.ConfirmDelete) }) { Text("Excluir", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { model.onEvent(ReceiptDetailEvent.CancelDelete) }) { Text("Cancelar") } },
         )
     }

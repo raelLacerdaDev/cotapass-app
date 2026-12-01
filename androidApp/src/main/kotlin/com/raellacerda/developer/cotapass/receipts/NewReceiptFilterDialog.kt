@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cotapass.feature.receipts.ui.NewReceiptFilterEffect
 import com.cotapass.feature.receipts.ui.NewReceiptFilterEvent
 import com.cotapass.feature.receipts.ui.ReceiptViewModels
+import com.raellacerda.developer.cotapass.trips.SheetField
 import com.raellacerda.developer.cotapass.trips.NightSkySheet
 import com.raellacerda.developer.cotapass.trips.TripNotice
 
@@ -44,33 +44,18 @@ internal fun NewReceiptFilterDialog(onClose: () -> Unit, onSaved: (String) -> Un
         }
     }
 
-    NightSkySheet("Novo filtro personalizado", "Cancelar", onClose, state.isSaving) {
+    NightSkySheet("Novo filtro", "Cancelar", onClose, state.isSaving) {
         Text("Informe uma palavra-chave, um valor mínimo ou ambos.")
-        OutlinedTextField(
-            value = state.name,
-            onValueChange = { model.onEvent(NewReceiptFilterEvent.NameChanged(it)) },
-            label = { Text("Nome do filtro") },
-            singleLine = true,
-            enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = state.keyword,
-            onValueChange = { model.onEvent(NewReceiptFilterEvent.KeywordChanged(it)) },
-            label = { Text("Palavra-chave") },
-            singleLine = true,
-            enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = state.minimumUsd,
-            onValueChange = { model.onEvent(NewReceiptFilterEvent.MinimumChanged(it)) },
-            label = { Text("Valor mínimo (USD)") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SheetField("Nome do filtro", state.name, "Ex.: Presentes", !state.isSaving) {
+            model.onEvent(NewReceiptFilterEvent.NameChanged(it))
+        }
+        SheetField("Palavra-chave", state.keyword, "Ex.: Apple", !state.isSaving) {
+            model.onEvent(NewReceiptFilterEvent.KeywordChanged(it))
+        }
+        SheetField("Valor mínimo (USD)", state.minimumUsd, "Ex.: 100", !state.isSaving,
+            KeyboardOptions(keyboardType = KeyboardType.Decimal)) {
+            model.onEvent(NewReceiptFilterEvent.MinimumChanged(it))
+        }
         state.error?.let { TripNotice(it, isError = true) }
         Button(modifier = Modifier.fillMaxWidth(), onClick = { model.onEvent(NewReceiptFilterEvent.Save) }, enabled = !state.isSaving) {
             Text(if (state.isSaving) "Salvando…" else "Salvar filtro")
